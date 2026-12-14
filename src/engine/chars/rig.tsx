@@ -147,8 +147,8 @@ const ACTS: Record<ActName, (c: Ctx) => Pose> = {
     const p = idle(c), ph = TAU * c.pace * c.t + c.s * 2;
     const naik = (q: number) => Math.pow(pos(Math.cos(q)), 1.4);
     const uL = naik(ph), uR = naik(ph + Math.PI);
-    p.lL = [0.07 + 0.15 * uL, -0.55 * uL, 0.2 * uL, 0.65 * uL];
-    p.lR = [0.07 + 0.15 * uR, -0.55 * uR, 0.2 * uR, 0.65 * uR];
+    p.lL = [0.07 + 0.18 * uL, -0.85 * uL, 0.25 * uL, 0.80 * uL];
+    p.lR = [0.07 + 0.18 * uR, -0.85 * uR, 0.25 * uR, 0.80 * uR];
     p.x = 0.035 * Math.sin(ph); p.tilt += -0.05 * Math.sin(ph);
     p.y = 0.018 * pos(Math.cos(2 * ph)) - 0.008;
     p.tsy = 0.99 + 0.014 * Math.cos(2 * ph + 0.4); p.hd += 0.05 * Math.sin(ph - 0.6);

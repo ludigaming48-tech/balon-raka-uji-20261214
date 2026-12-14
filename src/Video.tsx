@@ -939,6 +939,7 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
   const ker = kerumunan(t, heboh);
   if (hook) return [
     {who: 'rakaBalon', p: [1.85, 0, 0.75], act: t < 3.12 ? 'point' : t < 4.2 ? 'think' : 'eureka',
+      lf: Math.round((t < 3.12 ? t : t < 4.2 ? t - 3.12 : t - 4.2) * 30), // bukan frame global: gestur masuk, bukan pop
       expr: t < 4.2 ? 'surprised' : 'grin', view: 'front', seed: 3, pointUp: t >= 4.2,
       gripPts: t < 3.12 ? {l: [1.30, 1.08, 0.65]} : undefined, gaze: t < 3.12 ? [0, 1.2, 0.4] : 'cam'},
     {who: 'pilot', p: [-1.8, 0, 0.8], act: 'cross', expr: 'proud', view: 'front', seed: 7},
@@ -948,7 +949,7 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
   let raka: PersonP;
   const jalanR = pts(t, [[5.4, [-0.2, 0, 2.2]], [8.0, [-4.7, 0, -1.1]], [13.6, [-4.7, 0, -1.1]],
     [15.2, [-3.9, 0, 1.6]], [17.8, [2.2, 0, 1.1]], [21.5, [2.3, 0, 1.2]], [24.0, [1.85, 0, 0.4]],
-    [32.94, [1.85, 0, 0.4]], [34.6, [1.45, 0, 1.05]]]);
+    [32.94, [1.85, 0, 0.4]], [34.6, [1.28, 0, 0.95]]]);
   if (t < 34.6) {
     const crown = kainAxis(1, {mouth: D.mouth, inflate: D.inflate, upright: D.upright, dir: DIR});
     const hand: V3 = [jalanR[0] + 0.38, 0.95 + Math.sin(t * 3) * 0.03, jalanR[2] - 0.08];
@@ -961,16 +962,15 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
         : diNeraca ? {r: [2.45, 1.35 + Math.sin(t * 1.4) * 0.12, -0.2]} : undefined};
   } else if (t < 38.1) { // memanjat tangga sungguhan: kaki naik bertahap, tangan di rel lalu bibir
     const u = cl((t - 34.6) / 2.6), langkah = sm(u) + Math.sin(u * Math.PI * 5) * 0.018;
-    const p = t < 37.2 ? l3([1.45, 0, 1.05], [0.98, 0.62, 0.70], langkah)
+    const p = t < 37.2 ? l3([1.28, 0, 0.95], [0.98, 0.62, 0.70], langkah)
       : l3([0.98, 0.62, 0.70], [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12], sm(cl((t - 37.2) / 0.9)));
     // UJI GERAK V2: pose climb (kaki berganti+lutut), tangan di dua rel tangga
     // berganti tinggi mengikuti langkah, baru memegang bibir saat sudah dekat
     // (lama: tangan kanan ditargetkan ke bibir 0,71 unit, jangkauan 0,51).
-    const ganti = Math.sin(u * Math.PI * 5) * 0.09;
+    // ronde 2 strip: grip rel setinggi kepala terbaca tinju melayang di samping
+    // kepala (tangga pendek, rel di belakang badan). Tangan ke bibir keranjang.
     raka = {who: 'rakaBalon', p, act: 'climb', pace: 0.96, expr: t < 37.2 ? 'angry' : 'grin', view: 'front', seed: 3,
-      gripPts: t < 36.9
-        ? {l: [p[0] - 0.34, p[1] + 1.14 + ganti, p[2] - 0.10], r: [p[0] + 0.30, p[1] + 1.06 - ganti, p[2] - 0.10]}
-        : {l: tepiK(B, 0.50), r: tepiK(B, 0.80)},
+      gripPts: {l: tepiK(B, 0.55), r: tepiK(B, 0.85)},
       gaze: [0, 2.6, 0]};
   } else if (t < 62.7) {
     const diRoda = t > 39.7 && t < 42.6, diTali = t > 46.5 && t < 51.6;
@@ -990,8 +990,7 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
       lf: Math.max(0, Math.round((t - 64.3) * 30)),
       act: t < 63.8 ? 'climb' : t < 64.3 ? 'lookSide' : 'shrug',
       expr: t < 64.3 ? 'surprised' : 'grin', gaze: t < 64.3 ? [0, 1.1, 0.5] : 'cam',
-      gripPts: t < 63.15 ? {l: tepiK(B, 0.50), r: tepiK(B, 0.80)}
-        : t < 63.8 ? {l: [p[0] - 0.32, p[1] + 1.10, p[2] - 0.10], r: [p[0] + 0.28, p[1] + 1.02, p[2] - 0.10]} : undefined};
+      gripPts: t < 63.6 ? {l: tepiK(B, 0.55), r: tepiK(B, 0.85)} : undefined};
   }
   // PILOT: mengarahkan -> naik keranjang -> roda/arahtangan
   // UJI GERAK V2: pilot lama meluncur tanpa kaki jalan (point/talk sambil pindah)
@@ -1010,7 +1009,7 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
           : t > 39.3 && t < 40.2 ? 'point' : t > 44.7 && t < 46.6 ? 'point' : 'cross',
         expr: t > 42.2 && t < 44.8 ? 'grin' : t > 46.6 && t < 51.6 ? 'neutral' : 'proud',
         gaze: t > 39.3 && t < 43 ? valveAt(B) : [B[0], B[1] + 5, B[2]],
-        gripPts: t < 12.9 ? {l: [0.78, 1.12, 0.62], r: [1.22, 1.02, 0.66]}
+        gripPts: t < 12.9 ? {l: tepiK(B, 0.55), r: tepiK(B, 0.85)}
           : t < 13.7 ? {l: tepiK(B, 0.30), r: tepiK(B, 0.78)}
           : (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 39.65)
           ? {r: kenop(D), l: tepiK(B, -0.70)} : {l: tepiK(B, -0.70)}};
