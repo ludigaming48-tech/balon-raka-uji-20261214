@@ -283,7 +283,7 @@ const TaliKatup: React.FC<{mouth: V3; hand: V3; sway?: number}> = ({mouth, hand,
   </group>;
 };
 // ---------- keranjang + rangka + pembakar + api ----------
-export const valveAt = (b: V3): V3 => [b[0] + 0.02, b[1] + 1.22, b[2] + 0.82];
+export const valveAt = (b: V3): V3 => [b[0] + 0.08, b[1] + 1.22, b[2] + 0.82];
 export const valveGrip = (b: V3, side: number): V3 => [b[0] + 0.02 + side * 0.11, b[1] + 1.37, b[2] + 0.82];
 export const nozzleAt = (b: V3): V3 => [b[0], b[1] + 2.30, b[2]];
 // API RONDE PERBAIKAN: bukan kerucut padat. Empat selubung tetes (lathe) dengan shader fresnel —
@@ -791,9 +791,9 @@ function dunia(t: number, hook: boolean) {
     denyut(t, 14.72, 19.9, 0.16) * (0.86 + 0.14 * Math.sin(t * 2.6)),
     denyut(t, 38.05, 38.75, 0.12), denyut(t, 40.97, 43.05, 0.14),
     denyut(t, 53.92, 55.35, 0.14), denyut(t, 59.32, 60.25, 0.12));
-  const putar: [number, number, number][] = [[14.0, 14.7, 1.5], [19.9, 20.35, -0.85], [37.65, 38.02, 0.8],
-    [40.15, 40.95, 1.55], [43.05, 43.45, -0.75], [53.2, 53.9, 1.35], [58.95, 59.3, 0.75]];
-  const roda = hook ? 0.4 : putar.reduce((a, [x, y, v]) => a + v * sm(cl((t - x) / (y - x))), 0.4);
+  const roda = hook ? 0.4 : seg(t, [[13.9, 2.9], [14.7, 1.4], [19.9, 1.4], [20.35, 2.2], [37.65, 2.2],
+    [38.02, 1.5], [39.6, 0.15], [40.15, 0.15], [40.95, 1.65], [43.05, 1.65], [43.45, 0.8],
+    [53.2, 0.8], [53.9, 2.0], [58.95, 2.0], [59.3, 1.2]]);
   const tarik = hook ? 0 : seg(t, [[47.0, 0], [47.8, 0.55], [48.7, 1], [50.4, 1], [51.2, 0.15]]);
   const valve = hook ? 0 : seg(t, [[48.1, 0], [49.3, 1], [50.5, 1], [51.4, 0]]);
   const sway = Math.sin(t * 0.8) * 0.07 + (hook ? 0 : seg(t, [[16.46, -0.30], [20.4, 0], [51.54, 0.16], [57.28, -0.13], [62.6, 0.08], [65.2, 0]]));
@@ -969,7 +969,7 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
           : t > 39.3 && t < 40.2 ? 'point' : t > 44.7 && t < 46.6 ? 'point' : 'cross',
         expr: t > 42.2 && t < 44.8 ? 'grin' : t > 46.6 && t < 51.6 ? 'neutral' : 'proud',
         gaze: t > 39.3 && t < 43 ? valveAt(B) : [B[0], B[1] + 5, B[2]],
-        gripPts: (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 38.9)
+        gripPts: (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 39.65)
           ? {r: kenop(D), l: tepiK(B, -0.70)} : {l: tepiK(B, -0.70)}};
   // KRU: kipas/mulut -> tali penahan -> melambai -> menyambut
   const kruP = pts(t, [[5.4, [2.9, 0, 3.0]], [13.5, [2.9, 0, 3.0]], [15.4, [5.6, 0, 2.4]], [17.5, [3.0, 0, -1.3]],
@@ -1051,8 +1051,8 @@ function kamera(take: number, t: number): {cam: V3; look: V3; fov?: number} {
      [43.4, [5.2, 4.2, 9.5], r(43.4, 0, 1.8, 0), 41], [44.74, [8.0, 8.6, 15.0], [0.2, 3.4, -0.8], 38]],
     // 12 mendingin -> ECU tali ditarik 0,43 -> naik ke katup puncak dalam take sama
     [[44.74, r(44.74, 4.6, 2.0, 7.0), r(44.74, 0, 1.6, 0), 43], [46.2, r(46.2, -3.4, 1.8, 6.4), r(46.2, 0, 1.7, 0), 43],
-     [47.05, r(47.05, 1.35, 1.85, 3.3), r(47.05, 0.22, 1.42, 0.5), 47],
-     [48.55, r(48.55, 1.22, 1.80, 3.1), r(48.55, 0.22, 1.30, 0.5), 47],
+     [47.05, r(47.05, 1.55, 1.95, 3.9), r(47.05, 0.22, 1.42, 0.5), 47],
+     [48.55, r(48.55, 1.42, 1.90, 3.7), r(48.55, 0.22, 1.30, 0.5), 47],
      [49.7, r(49.7, 3.2, 8.9, 6.4), r(49.7, 0, 7.6, 0), 44], [51.54, r(51.54, -2.6, 9.3, 7.0), r(51.54, 0, 7.4, 0), 42]],
     // 13 angin berlapis: aerial petak/sungai -> push api -> pull-back lapisan
     [[51.54, [9.5, 8.0, 15.5], r(51.54, 0, 3.2, 0), 38], [53.4, [7.0, 6.4, 11.5], r(53.4, 0, 2.6, 0), 40],

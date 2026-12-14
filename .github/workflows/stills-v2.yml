@@ -9,7 +9,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {grup: "r3", items: "v2-05-t12.4:372,v2-12-t31.5:945,v2-13-t33.4:1002,v2-16-t42.6:1278,v2-18-t47.8:1434"}
+          - {grup: "r3", items: "v2-06-t14.4:432,v2-15-t40.6:1218,v2-18-t47.8:1434"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
