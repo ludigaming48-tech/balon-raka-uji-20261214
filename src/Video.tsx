@@ -881,18 +881,23 @@ const Neraca: React.FC<{t: number; hook: boolean}> = ({t, hook}) => {
     </group>
   </group>;
 };
+// FULL V2: strip full membuktikan tangga lama meluncur sendiri ke tanah
+// 38,2-39,2 (besar di foreground, tanpa tangan) lalu tegak sendiri 61-62,3.
+// Sekarang tangga tetap bersandar sampai keranjang terangkat, lalu JATUH
+// karena sandarannya pergi (42,35-43,1); kru kanan jalan mengambilnya dan
+// menegakkannya dengan dua tangan di rel (61,0-62,2, lihat orang()).
+function tanggaGeom(t: number, B: V3): {a: V3; b: V3} {
+  const geser = seg(t, [[42.35, 0], [43.1, 1]]) * (1 - seg(t, [[61.0, 0], [62.2, 1]]));
+  const a = l3([1.28, 0.02, 0.72], [1.35, 0.02, 0.85], geser);
+  const b = l3([0.80, Math.min(B[1], 0.15) + 1.02, 0.58], [2.05, 0.10, 1.70], geser);
+  return {a, b: [b[0], b[1] + Math.sin(geser * Math.PI) * 0.12, b[2]]};
+}
 const Tangga: React.FC<{t: number; B: V3}> = ({t, B}) => {
-  // UJI GERAK V2: tangga lama berdiri tegak tanpa sandaran lalu HILANG di t45,
-  // dan Raka turun melayang tanpa tangga. Sekarang dibaringkan di tanah sesudah
-  // panjat (38,2-39,2), ditegakkan kru lagi sebelum mendarat (61,0-62,3).
-  const geser = seg(t, [[38.2, 0], [39.2, 1]]) * (1 - seg(t, [[61.0, 0], [62.3, 1]]));
-  const x0 = lerp(B[0] + 1.28, 3.4, geser), z0 = lerp(B[2] + 0.72, 2.3, geser);
-  const x1 = lerp(B[0] + 0.80, 2.2, geser), y1 = lerp(Math.min(B[1], 0.15) + 1.02, 0.10, geser), z1 = lerp(B[2] + 0.58, 1.2, geser);
+  const {a, b} = tanggaGeom(t, B);
   return <group>
-    {[-0.24, 0.24].map((o) => <Rod key={o} a={[x0 + o, 0.02, z0]} b={[x1 + o, y1, z1]} r={0.032} c="#7a5230" />)}
-    {[0.14, 0.32, 0.5, 0.68, 0.86].map((u) => (
-      <Rod key={u} a={[lerp(x0, x1, u) - 0.24, lerp(0.02, y1, u), lerp(z0, z1, u)]}
-        b={[lerp(x0, x1, u) + 0.24, lerp(0.02, y1, u), lerp(z0, z1, u)]} r={0.026} c="#9a6f42" />))}
+    {[-0.24, 0.24].map((o) => <Rod key={o} a={[a[0] + o, a[1], a[2]]} b={[b[0] + o, b[1], b[2]]} r={0.032} c="#7a5230" />)}
+    {[0.14, 0.32, 0.5, 0.68, 0.86].map((u) => { const m = l3(a, b, u); return (
+      <Rod key={u} a={[m[0] - 0.24, m[1], m[2]]} b={[m[0] + 0.24, m[1], m[2]]} r={0.026} c="#9a6f42" />); })}
   </group>;
 };
 // aliran udara kipas: garis debu bergerak masuk mulut
@@ -973,9 +978,9 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
       gripPts: {l: tepiK(B, 0.55), r: tepiK(B, 0.85)},
       gaze: [0, 2.6, 0]};
   } else if (t < 62.7) {
-    const diRoda = t > 39.7 && t < 42.6, diTali = t > 46.5 && t < 51.6;
+    const diRoda = t > 39.7 && t < 43.5, diTali = t > 46.5 && t < 51.6;
     raka = {who: 'rakaBalon', p: [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12], seed: 3, view: 'front',
-      act: diRoda || diTali ? 'pull' : t > 54.5 && t < 57.3 ? 'point' : t > 42.6 && t < 44.8 ? 'cheer' : 'talk',
+      act: diRoda || diTali ? 'pull' : t > 54.5 && t < 57.3 ? 'point' : t > 43.5 && t < 44.8 ? 'cheer' : 'talk',
       expr: t < 40.15 ? 'worried' : t < 42.2 ? 'surprised' : t < 44.8 ? 'shock' : diTali ? 'worried' : t > 59 ? 'happy' : 'grin',
       gaze: diRoda ? valveAt(B) : diTali ? [B[0], B[1] + 7, B[2]] : [B[0] + 7, B[1] + 1.2, B[2]],
       gripPts: diRoda ? {l: kenop(D), r: tepiK(B, 0.70)}
@@ -1005,8 +1010,8 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
           : [B[0] - 0.46, B[1] + 0.28, B[2] + 0.10],
         seed: 7, view: 'front', pace: 1.2,
         act: t < 13.35 ? 'climb' : t < 13.7 ? 'walk'
-          : (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) ? 'pull'
-          : t > 39.3 && t < 40.2 ? 'point' : t > 44.7 && t < 46.6 ? 'point' : 'cross',
+          : (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 39.65) ? 'pull'
+          : t >= 39.65 && t < 40.2 ? 'point' : t > 44.7 && t < 46.6 ? 'point' : 'cross',
         expr: t > 42.2 && t < 44.8 ? 'grin' : t > 46.6 && t < 51.6 ? 'neutral' : 'proud',
         gaze: t > 39.3 && t < 43 ? valveAt(B) : [B[0], B[1] + 5, B[2]],
         gripPts: t < 12.9 ? {l: tepiK(B, 0.55), r: tepiK(B, 0.85)}
@@ -1014,21 +1019,27 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
           : (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 39.65)
           ? {r: kenop(D), l: tepiK(B, -0.70)} : {l: tepiK(B, -0.70)}};
   // KRU: kipas/mulut -> tali penahan -> melambai -> menyambut
-  const kruP = pts(t, [[5.4, [2.9, 0, 3.0]], [13.5, [2.9, 0, 3.0]], [15.4, [5.6, 0, 2.4]], [17.5, [3.0, 0, -1.3]],
-    [44, [3.0, 0, -1.3]], [61, [3.4, 0, 0.6]], [62.8, [2.5, 0, -0.9]]]);
+  const tg = tanggaGeom(t, B), tegak = t >= 61.0 && t < 62.2;
+  const kruP: V3 = tegak ? [tg.b[0] + 0.45, 0, tg.b[2] + 0.48]
+    : pts(t, [[5.4, [2.9, 0, 3.0]], [13.5, [2.9, 0, 3.0]], [15.4, [5.6, 0, 2.4]], [17.5, [3.0, 0, -1.3]],
+      [59.6, [3.0, 0, -1.3]], [60.9, [2.5, 0, 2.18]], [61.0, [2.5, 0, 2.18]],
+      [62.2, [1.25, 0, 1.06]], [62.9, [2.35, 0, 1.55]], [65.2, [2.35, 0, 1.55]]]);
   const kru2P = pts(t, [[5.4, [0.1, 0, 2.7]], [13.5, [0.1, 0, 2.7]], [15.5, [-2.9, 0, 1.4]],
-    [44, [-2.9, 0, 1.4]], [61, [-3.4, 0, 0.8]], [62.8, [-2.4, 0, 1.1]]]);
-  const menahan = t > 15.5 && t < 42.2, menyambut = t > 62.2;
+    [60.5, [-2.9, 0, 1.4]], [62.0, [-2.4, 0, 1.1]], [65.2, [-2.4, 0, 1.1]]]);
+  const menahan = t > 15.5 && t < 42.2;
+  const rel = (u: number, o: number): V3 => { const m = l3(tg.a, tg.b, u); return [m[0] + o, m[1], m[2] + 0.05]; };
   const kru: PersonP = {who: 'kru', p: kruP, seed: 5, view: 'front',
-    act: t < 13.5 ? 'pull' : t < 17.5 ? 'walk' : menahan || menyambut ? 'pull' : 'wave', // diam memegang kipas, bukan jalan di tempat
+    act: t < 13.5 ? 'pull' : t < 17.5 || (t > 59.6 && t < 62.9) ? 'walk' : menahan ? 'pull' : 'wave',
     expr: menahan ? 'angry' : t > 42.2 ? 'happy' : 'neutral', pace: 1.2,
     gripPts: t < 13.5 ? {l: [2.45, 0.98, 2.45], r: [2.65, 0.92, 2.75]}
-      : menahan || menyambut ? {l: [kruP[0] - 0.38, 0.92, kruP[2] + 0.15], r: [kruP[0] - 0.22, 0.84, kruP[2] + 0.22]} : undefined};
+      : t < 15.4 ? {l: [kipasP(t)[0] + 0.55, 0.95, kipasP(t)[2] + 0.35], r: [kipasP(t)[0] + 0.72, 0.88, kipasP(t)[2] + 0.55]}
+      : tegak ? {l: rel(0.85, -0.18), r: rel(0.68, 0.18)}
+      : menahan ? {l: [kruP[0] - 0.38, 0.92, kruP[2] + 0.15], r: [kruP[0] - 0.22, 0.84, kruP[2] + 0.22]} : undefined};
   const kru2: PersonP = {who: 'kru2', p: kru2P, seed: 9, view: 'front',
-    act: t < 13.5 ? 'pull' : t < 15.5 ? 'walk' : menahan || menyambut ? 'pull' : 'cheer',
+    act: t < 13.5 ? 'pull' : t < 15.5 || (t > 60.5 && t < 62.0) ? 'walk' : menahan ? 'pull' : 'cheer',
     expr: menahan ? 'angry' : t > 42.2 ? 'happy' : 'neutral', pace: 1.2,
     gripPts: t < 13.5 ? {l: [0.55, 0.98, 2.0], r: [0.80, 1.08, 1.8]}
-      : menahan || menyambut ? {l: [kru2P[0] + 0.38, 0.92, kru2P[2] - 0.12], r: [kru2P[0] + 0.22, 0.84, kru2P[2] - 0.05]} : undefined};
+      : menahan ? {l: [kru2P[0] + 0.38, 0.92, kru2P[2] - 0.12], r: [kru2P[0] + 0.22, 0.84, kru2P[2] - 0.05]} : undefined};
   return [raka, pilot, kru, kru2, ...ker];
 }
 
@@ -1121,7 +1132,7 @@ function sceneAt(t: number, take: number): Shot {
       {D.upright > 0.35 && <TaliBeban b={B} mouth={D.mouth} />}
       {!hook && t > 46.4 && t < 52.2 && <TaliKatup mouth={D.mouth} hand={taliHand(D)} sway={D.sway} />}
       <Keranjang b={B} flame={D.flame} t={t} mouth={D.mouth} tilt={D.tilt} roda={D.roda} />
-      {!hook && ((t > 13.8 && t < 20.5) || (t > 37.4 && t < 42.6) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4))
+      {!hook && ((t > 13.8 && t < 20.5) || (t > 37.4 && t < 43.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4))
         && <Tinju p={[kenop(D)[0], kenop(D)[1], kenop(D)[2] + 0.06]} />}
       {!hook && t > 46.5 && t < 51.6 && <>
         <Tinju p={[taliHand(D)[0] - 0.09, taliHand(D)[1], taliHand(D)[2] + 0.05]} />
@@ -1176,7 +1187,7 @@ export const Video: React.FC = () => {
   let take = TAKES.findIndex((a, i) => i < 14 && t >= a && t < TAKES[i + 1]);
   if (take < 0) take = 13;
   const batas = TAKES[take], dis = take > 0 && t < batas + 4 / 30;
-  const cap = CAPS.find(([, a, bb]) => t >= a && t <= bb + 0.10);
+  const cap = CAPS.find(([, a, bb]) => t >= a && t < bb) ?? CAPS.find(([, a, bb]) => t >= a && t <= bb + 0.10);
   const k = width / 1080;
   const canvas = (tk: number) => (
     <ThreeCanvas width={width} height={height} shadows="soft"
