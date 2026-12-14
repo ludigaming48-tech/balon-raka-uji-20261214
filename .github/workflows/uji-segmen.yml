@@ -1,0 +1,21 @@
+name: uji-segmen-balon
+on:
+  workflow_dispatch:
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm}
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: render segmen pendek 60 frame (lepas tanah, kerumunan)
+        run: |
+          mkdir -p out
+          time npx remotion render src/index.ts Video out/uji-segmen.mp4 --frames=1280-1339 --gl=swangle --codec=h264 --crf=17 --concurrency=4 --muted
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uji-segmen
+          path: out/uji-segmen.mp4
