@@ -1,0 +1,36 @@
+name: render-full-balon
+on:
+  workflow_dispatch:
+jobs:
+  segmen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {seg: "00", frames: "0-195"}
+          - {seg: "01", frames: "196-391"}
+          - {seg: "02", frames: "392-587"}
+          - {seg: "03", frames: "588-783"}
+          - {seg: "04", frames: "784-979"}
+          - {seg: "05", frames: "980-1175"}
+          - {seg: "06", frames: "1176-1371"}
+          - {seg: "07", frames: "1372-1567"}
+          - {seg: "08", frames: "1568-1763"}
+          - {seg: "09", frames: "1764-1954"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm}
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: render segmen ${{ matrix.seg }} frame ${{ matrix.frames }}
+        run: |
+          mkdir -p out
+          time npx remotion render src/index.ts Video out/seg-${{ matrix.seg }}.mp4 --frames=${{ matrix.frames }} --gl=swangle --codec=h264 --crf=17 --concurrency=4 --muted
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seg-${{ matrix.seg }}
+          path: out/seg-${{ matrix.seg }}.mp4
