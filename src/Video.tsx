@@ -160,8 +160,8 @@ const Sky = () => {
     vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec3 v; void main(){
       float h = normalize(v).y;
-      vec3 top = vec3(0.075,0.259,0.659); vec3 mid = vec3(0.145,0.373,0.776);
-      vec3 hor = vec3(0.263,0.506,0.839); vec3 haze = vec3(0.494,0.604,0.741);
+      vec3 top = vec3(0.110,0.322,0.737); vec3 mid = vec3(0.184,0.443,0.847);
+      vec3 hor = vec3(0.318,0.569,0.890); vec3 haze = vec3(0.494,0.604,0.741);
       vec3 c = h > 0.16 ? mix(mid, top, smoothstep(0.16,0.62,h)) : mix(hor, mid, smoothstep(-0.02,0.16,h));
       c = mix(haze, c, smoothstep(-0.015, 0.055, h));
       gl_FragColor = vec4(c,1.0); }`,
@@ -805,7 +805,7 @@ type Dunia = ReturnType<typeof dunia>;
 const kenop = (D: Dunia): V3 => { const c = valveAt(D.B);
   return [c[0] + Math.cos(D.roda) * 0.19, c[1] + Math.sin(D.roda) * 0.176, c[2] + Math.sin(D.roda) * 0.070 + 0.05]; };
 const tepiK = (b: V3, x: number): V3 => [b[0] + x, b[1] + 0.99, b[2] + 0.72];
-const taliHand = (D: Dunia): V3 => [D.B[0] + 0.30, D.B[1] + 1.58 - D.tarik * 0.43, D.B[2] + 0.78];
+const taliHand = (D: Dunia): V3 => [D.B[0] + 0.58, D.B[1] + 1.62 - D.tarik * 0.43, D.B[2] + 0.86];
 const kipasP = (t: number): V3 => pts(t, [[13.5, [1.95, 0, 2.65]], [15.4, [5.1, 0, 1.9]]]);
 const kipasRy = (t: number) => seg(t, [[13.5, 2.62], [15.4, 1.2]]);
 
@@ -818,7 +818,7 @@ const labelTex = (atas: string, bawah: string, c: string) => makeTex('label' + a
   g.fillStyle = INK; g.font = '900 72px "Archivo Black", sans-serif'; g.fillText(bawah, 256, 244);
 });
 const KubusUdara: React.FC<{p: V3; panas: boolean; t: number; jatuh: number}> = ({p, panas, t, jatuh}) => {
-  const s = 1.18, h = s / 2;
+  const s = 1.06, h = s / 2;
   const pantul = jatuh > 0 && jatuh < 1 ? Math.abs(Math.sin(jatuh * Math.PI * 2.2)) * 0.10 * (1 - jatuh) : 0;
   return <group position={[p[0], p[1] + (1 - sm(cl(jatuh * 1.6))) * 1.5 + pantul, p[2]]}>
     <mesh castShadow><boxGeometry args={[s, s, s]} />
@@ -843,21 +843,21 @@ const Neraca: React.FC<{t: number; hook: boolean}> = ({t, hook}) => {
   const tilt = hook ? 0 : seg(t, [[25.6, 0], [26.3, 0.075], [30.1, 0.075], [30.9, -0.145], [65, -0.145]])
     + osil(26.0, 0.05) + osil(30.3, 0.07);
   const pan = (sx: number, isi: React.ReactNode) => (
-    <group position={[sx * 1.78, 0, 0]} rotation={[0, 0, -tilt]}>
+    <group position={[sx * 1.36, 0, 0]} rotation={[0, 0, -tilt]}>
       {[-0.55, 0, 0.55].map((x) => <Rod key={x} a={[0, 0, 0]} b={[x, -0.92, x === 0 ? 0.5 : 0]} r={0.016} c="#39424c" />)}
       <Cyl p={[0, -0.98, 0]} rt={0.78} rb={0.55} h={0.12} c="#8a6a34" seg={20} />
       <mesh position={[0, -0.92, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.78, 0.035, 6, 26]} /><M c={INK} /></mesh>
       {isi}
     </group>);
-  return <group position={[4.9, 0, -3.1]} rotation={[0, -0.16, 0]}>
+  return <group position={[4.7, 0, -3.1]} rotation={[0, -0.28, 0]}>
     <Box p={[0, 0.14, 0]} s={[1.5, 0.28, 1.1]} c="#6b5a44" />
     <Cyl p={[0, 1.55, 0]} rt={0.11} rb={0.17} h={2.9} c="#39424c" seg={14} />
     <Box p={[0, 0.55, 0.42]} s={[0.72, 0.5, 0.08]} c={INK} />
     <mesh position={[0, 0.55, 0.47]}><planeGeometry args={[0.64, 0.42]} />
       <meshStandardMaterial map={labelTex('SATU', 'CONTOH', '#22365e')} roughness={0.85} /></mesh>
     <group position={[0, 3.02, 0]} rotation={[0, 0, tilt]}>
-      <Box p={[0, 0, 0]} s={[3.9, 0.13, 0.13]} map={kayuTex()} />
-      <Box p={[0, 0.09, 0]} s={[3.9, 0.045, 0.15]} c={INK} />
+      <Box p={[0, 0, 0]} s={[3.15, 0.13, 0.13]} map={kayuTex()} />
+      <Box p={[0, 0.09, 0]} s={[3.15, 0.045, 0.15]} c={INK} />
       <mesh castShadow><sphereGeometry args={[0.17, 16, 12]} /><M c="#c9a23a" /></mesh>
       <Rod a={[0, 0, 0]} b={[0, -0.62, 0]} r={0.022} c="#b91408" />
       <mesh position={[0, -0.72, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.09, 0.22, 10]} /><M c="#b91408" /></mesh>
@@ -1019,12 +1019,12 @@ function kamera(take: number, t: number): {cam: V3; look: V3; fov?: number} {
     [[3.12, [2.6, 1.7, 5.6], [1.3, 1.05, 1.2], 44], [4.15, [1.72, 1.28, 3.15], [1.32, 1.10, 1.25], 46],
      [4.6, [1.66, 1.26, 3.05], [1.32, 1.10, 1.25], 46], [5.4, [1.15, 1.20, 2.85], [1.34, 1.08, 1.25], 46]],
     // 3 kain lemas aerial -> crane turun -> punch ke kipas -> track mulut
-    [[5.4, [8.5, 10.5, 16.5], [-0.6, 0.2, -1.5], 38], [7.3, [6.0, 4.6, 11.5], [-0.4, 0.5, -1.0], 40],
-     [7.9, [5.7, 4.2, 11.0], [-0.2, 0.5, -0.6], 40], [8.9, [5.4, 2.0, 8.4], [0.7, 0.85, 0.9], 44],
+    [[5.4, [7.5, 8.5, 14.5], [-0.8, 0.2, -0.8], 39], [7.3, [5.2, 3.4, 10.0], [-0.7, 0.5, -0.4], 41],
+     [7.9, [5.0, 3.1, 9.6], [-0.4, 0.5, -0.2], 41], [8.9, [5.4, 2.0, 8.4], [0.7, 0.85, 0.9], 44],
      [10.7, [3.2, 1.9, 7.8], [-0.2, 0.9, 0.2], 43]],
     // 4 tracking kain menggembung ke Raka di tali mahkota
     [[10.7, [4.8, 2.3, 8.6], [0.2, 1.0, 0.2], 42], [11.9, [1.6, 3.4, 9.2], [-1.2, 1.6, -0.6], 41],
-     [12.6, [-0.4, 2.7, 7.4], [-2.6, 1.3, -0.9], 43], [13.44, [-1.2, 2.0, 5.2], [-4.2, 1.05, -1.1], 45]],
+     [12.6, [-0.4, 2.7, 7.4], [-2.6, 1.3, -0.9], 43], [13.44, [-0.6, 2.3, 7.0], [-3.4, 1.2, -1.0], 43]],
     // 5 ECU roda pilot (roda +-1/3 lebar) -> api -> tilt naik
     [[13.44, [3.8, 2.1, 7.2], [0, 1.7, 0], 43], [14.15, [1.18, 1.72, 3.15], [0.02, 1.32, 0.55], 47],
      [14.95, [1.08, 1.68, 2.98], [0.02, 1.38, 0.5], 47], [15.7, [1.7, 2.3, 4.4], [0, 2.3, 0.1], 45],
@@ -1036,11 +1036,11 @@ function kamera(take: number, t: number): {cam: V3; look: V3; fov?: number} {
     [[20.4, [-6.4, 1.5, 9.0], [0.2, 3.8, -0.3], 41], [22.2, [-4.2, 2.4, 12.6], [0.2, 3.7, -0.3], 39],
      [23.2, [-1.5, 2.2, 11.5], [1.2, 3.0, -0.8], 40], [24.28, [1.2, 2.1, 7.6], [3.4, 1.9, -2.4], 43]],
     // 8 kubus panas jatuh ke neraca, partikel renggang cepat
-    [[24.28, [6.4, 2.4, 4.4], [4.4, 1.9, -2.8], 44], [25.7, [4.6, 2.1, 1.6], [3.6, 1.95, -3.0], 46],
-     [26.6, [4.35, 2.05, 1.25], [3.5, 1.95, -3.0], 46], [28.82, [2.2, 2.3, 3.4], [4.4, 2.0, -3.0], 43]],
+    [[24.28, [5.6, 2.5, 5.4], [4.5, 1.9, -2.9], 43], [25.7, [4.2, 2.15, 3.0], [3.7, 1.95, -3.0], 45],
+     [26.6, [4.0, 2.1, 2.7], [3.7, 1.95, -3.0], 45], [28.82, [2.6, 2.4, 4.6], [4.4, 2.0, -3.0], 42]],
     // 9 kubus biasa, balok miring -> pull-back kain raksasa tetap di cerita
-    [[28.82, [3.0, 2.3, 2.6], [5.2, 2.0, -3.0], 44], [30.4, [4.2, 2.2, 1.8], [5.6, 1.9, -3.1], 45],
-     [31.1, [4.6, 2.4, 2.6], [4.8, 2.0, -3.0], 43], [32.94, [7.2, 4.4, 11.5], [1.6, 3.2, -1.2], 39]],
+    [[28.82, [3.4, 2.4, 4.4], [4.9, 2.0, -3.0], 42], [30.4, [5.2, 2.25, 3.4], [5.2, 1.9, -3.1], 44],
+     [31.1, [5.4, 2.6, 5.2], [4.4, 2.1, -3.0], 41], [32.94, [6.6, 4.8, 14.5], [0.7, 3.5, -0.8], 38]],
     // 10 selisih mengalahkan beban: wide -> tangga -> Raka memanjat -> tali menegang
     [[32.94, [6.0, 4.6, 13.8], [0, 3.8, 0], 39], [34.8, [4.2, 2.2, 8.0], [0.6, 1.3, 0.2], 43],
      [36.4, [3.0, 1.9, 5.6], [0.8, 1.15, 0.4], 45], [37.8, [2.7, 2.0, 5.2], [0.3, 1.5, 0.2], 45],
@@ -1057,11 +1057,11 @@ function kamera(take: number, t: number): {cam: V3; look: V3; fov?: number} {
     // 13 angin berlapis: aerial petak/sungai -> push api -> pull-back lapisan
     [[51.54, [9.5, 8.0, 15.5], r(51.54, 0, 3.2, 0), 38], [53.4, [7.0, 6.4, 11.5], r(53.4, 0, 2.6, 0), 40],
      [54.6, r(54.6, 3.4, 2.4, 6.4), r(54.6, 0, 1.9, 0), 44], [55.6, r(55.6, 5.0, 3.2, 9.5), r(55.6, 0, 2.8, 0), 41],
-     [57.28, [9.0, 11.0, 17.0], r(57.28, 0, 3.0, 0), 37]],
+     [57.28, [9.5, 15.0, 18.0], r(57.28, 0, 2.2, 0), 37]],
     // 14 panas-ketinggian-angin -> turun -> mendarat berbobot -> CU gag setir kosong
     [[57.28, [-8.5, 8.5, 14.0], r(57.28, 0, 3.2, 0), 38], [59.4, r(59.4, -3.6, 2.6, 7.2), r(59.4, 0, 2.2, 0), 43],
-     [60.6, [6.4, 5.6, 12.5], r(60.6, 0, 3.0, 0), 39], [62.3, [5.0, 2.7, 9.2], r(62.3, 0, 2.2, 0), 41],
-     [63.2, [3.4, 1.9, 6.2], [0.7, 1.2, 0.4], 44], [64.2, [2.35, 1.45, 4.35], [1.15, 1.05, 0.9], 46],
+     [60.6, [6.4, 5.6, 12.5], r(60.6, 0, 3.0, 0), 39], [62.3, [5.6, 3.4, 12.0], r(62.3, 0, 2.8, 0), 39],
+     [63.2, [3.8, 2.1, 7.4], [0.7, 1.4, 0.4], 42], [64.2, [2.35, 1.45, 4.35], [1.15, 1.05, 0.9], 46],
      [65.163, [2.18, 1.40, 4.05], [1.22, 1.02, 0.95], 46]],
   ];
   return lacak(t, K[take]);
@@ -1106,11 +1106,11 @@ const Scene: React.FC<{t: number; f: number; take: number}> = ({t, f, take}) => 
     <Sky />
     <fog attach="fog" args={['#8fa8c8', 34, 105]} />
     <CamRig s={s} />
-    <hemisphereLight args={['#7fa8e0', '#cbb28a', 0.80]} />
-    <directionalLight position={[9, 12, -10]} intensity={3.35} color="#fff0d2" castShadow
+    <hemisphereLight args={['#7fa8e0', '#cbb28a', 0.92]} />
+    <directionalLight position={[9, 12, -10]} intensity={3.65} color="#fff0d2" castShadow
       shadow-mapSize={[2048, 2048]} shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18}
       shadow-camera-bottom={-18} shadow-camera-near={1} shadow-camera-far={60} shadow-bias={-0.0003} shadow-normalBias={0.02} />
-    <directionalLight position={[-7, 2.5, 11]} intensity={0.88} color="#dfe9f5" />
+    <directionalLight position={[-7, 2.5, 11]} intensity={1.02} color="#dfe9f5" />
     <Lapangan t={t} angin={s.angin ?? 1} />
     {s.node}
     {s.people.map((p, i) => <Character key={i} c={p} f={f} cam={cam} />)}
