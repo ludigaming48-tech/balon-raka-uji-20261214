@@ -9,20 +9,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {grup: "0", items: "s00-0.5:15,s05-12.8:384,s10-22:660,s15-38.4:1152,s20-54.8:1644"}
-          - {grup: "1", items: "s01-2.5:75,s06-14.4:432,s11-26.2:786,s16-40.6:1218,s21-56.5:1695"}
-          - {grup: "2", items: "s02-4.5:135,s07-15.4:462,s12-30.6:918,s17-43:1290,s22-60:1800"}
-          - {grup: "3", items: "s03-6.5:195,s08-18.3:549,s13-32.3:969,s18-47.8:1434,s23-62.7:1881"}
-          - {grup: "4", items: "s04-9.5:285,s09-19.8:594,s14-36.2:1086,s19-50.2:1506,s24-64.6:1938"}
+          - {grup: "0", items: "v2-00-t0.5:15,v2-05-t12.4:372,v2-10-t26.2:786,v2-15-t40.6:1218,v2-20-t54.8:1644"}
+          - {grup: "1", items: "v2-01-t2.5:75,v2-06-t14.4:432,v2-11-t30.6:918,v2-16-t42.6:1278,v2-21-t56.8:1704"}
+          - {grup: "2", items: "v2-02-t4.5:135,v2-07-t15.4:462,v2-12-t31.5:945,v2-17-t43.6:1308,v2-22-t60:1800"}
+          - {grup: "3", items: "v2-03-t6.8:204,v2-08-t18.3:549,v2-13-t34.2:1026,v2-18-t47.8:1434,v2-23-t62.7:1881"}
+          - {grup: "4", items: "v2-04-t9.5:285,v2-09-t22:660,v2-14-t36.2:1086,v2-19-t50.2:1506,v2-24-t64.6:1938"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 20, cache: npm}
       - run: npm ci
       - run: npx remotion browser ensure
-      - name: stills grup ${{ matrix.grup }}
+      - name: stills 1080 grup ${{ matrix.grup }}
         run: |
-          time node stills.mjs Preview "${{ matrix.items }}" out-v2
+          time node stills.mjs Video "${{ matrix.items }}" out-v2
           ls -l out-v2
       - uses: actions/upload-artifact@v4
         with:
