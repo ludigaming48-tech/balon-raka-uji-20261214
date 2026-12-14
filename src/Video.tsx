@@ -270,8 +270,8 @@ const TaliKatup: React.FC<{mouth: V3; hand: V3; sway?: number}> = ({mouth, hand,
   const pts: V3[] = [];
   for (let i = 0; i <= 12; i++) {
     const u = i / 12, r = kainRadius(u, 1);
-    pts.push([mouth[0] + 0.06 + sway * Math.sin(u * Math.PI * 0.62), mouth[1] + H_KAIN * u,
-      mouth[2] + Math.sqrt(Math.max(0.02, r * r - 0.004)) + 0.045]);
+    pts.push([mouth[0] + 0.52 + sway * Math.sin(u * Math.PI * 0.62), mouth[1] + H_KAIN * u,
+      mouth[2] + Math.sqrt(Math.max(0.02, r * r - 0.27)) + 0.045]);
   }
   return <group>
     <Rod a={hand} b={pts[0]} r={0.034} c="#a81d10" />
@@ -740,8 +740,8 @@ const Debu: React.FC<{p: V3; k: number}> = ({p, k}) => (k < 0 || k > 1) ? null :
     const a = rnd(i * 7) * Math.PI * 2, r = 0.7 + k * (1.4 + rnd(i) * 1.6);
     return <mesh key={i} position={[p[0] + Math.cos(a) * r, 0.10 + k * 0.22 * rnd(i * 3), p[2] + Math.sin(a) * r * 0.7]}
       scale={[1, 0.55, 1]} renderOrder={6}>
-      <sphereGeometry args={[0.10 + k * 0.14, 10, 8]} />
-      <meshBasicMaterial color="#e0c69c" transparent opacity={0.5 * (1 - k)} depthWrite={false} /></mesh>;
+      <sphereGeometry args={[0.06 + k * 0.08, 10, 8]} />
+      <meshBasicMaterial color="#e0c69c" transparent opacity={0.34 * (1 - k)} depthWrite={false} /></mesh>;
   })}
 </group>;
 
@@ -1024,7 +1024,7 @@ function kamera(take: number, t: number): {cam: V3; look: V3; fov?: number} {
      [10.7, [3.2, 1.9, 7.8], [-0.2, 0.9, 0.2], 43]],
     // 4 tracking kain menggembung ke Raka di tali mahkota
     [[10.7, [4.8, 2.3, 8.6], [0.2, 1.0, 0.2], 42], [11.9, [1.6, 3.4, 9.2], [-1.2, 1.6, -0.6], 41],
-     [12.6, [0.2, 2.9, 8.6], [-2.4, 1.4, -0.9], 42], [13.44, [0.0, 2.5, 8.2], [-3.0, 1.3, -1.0], 42]],
+     [12.6, [0.6, 3.2, 11.0], [-1.5, 1.8, -0.8], 41], [13.44, [0.2, 2.8, 10.4], [-1.9, 1.7, -0.9], 41]],
     // 5 ECU roda pilot (roda +-1/3 lebar) -> api -> tilt naik
     [[13.44, [3.8, 2.1, 7.2], [0, 1.7, 0], 43], [14.15, [1.18, 1.72, 3.15], [0.02, 1.32, 0.55], 47],
      [14.95, [1.08, 1.68, 2.98], [0.02, 1.38, 0.5], 47], [15.7, [1.7, 2.3, 4.4], [0, 2.3, 0.1], 45],
@@ -1040,7 +1040,7 @@ function kamera(take: number, t: number): {cam: V3; look: V3; fov?: number} {
      [26.6, [4.0, 2.1, 2.7], [3.7, 1.95, -3.0], 45], [28.82, [2.6, 2.4, 4.6], [4.4, 2.0, -3.0], 42]],
     // 9 kubus biasa, balok miring -> pull-back kain raksasa tetap di cerita
     [[28.82, [3.4, 2.4, 4.4], [4.9, 2.0, -3.0], 42], [30.4, [5.2, 2.25, 3.4], [5.2, 1.9, -3.1], 44],
-     [31.1, [5.4, 2.6, 5.2], [4.4, 2.1, -3.0], 41], [32.94, [6.6, 4.8, 14.5], [0.7, 3.5, -0.8], 38]],
+     [31.1, [5.9, 2.9, 7.4], [4.4, 2.0, -3.0], 40], [32.94, [6.6, 4.8, 14.5], [0.7, 3.5, -0.8], 38]],
     // 10 selisih mengalahkan beban: wide -> tangga -> Raka memanjat -> tali menegang
     [[32.94, [6.0, 4.6, 13.8], [0, 3.8, 0], 39], [34.8, [4.2, 2.2, 8.0], [0.6, 1.3, 0.2], 43],
      [36.4, [3.0, 1.9, 5.6], [0.8, 1.15, 0.4], 45], [37.8, [2.7, 2.0, 5.2], [0.3, 1.5, 0.2], 45],
