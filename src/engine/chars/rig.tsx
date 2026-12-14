@@ -8,7 +8,7 @@ import {CART_K, SK, LOOKS, FACE, Who, View, Expr, Vis, HandK, EXPR, PartTex, Ink
 
 type V3 = [number, number, number];
 export type ActName = 'idle' | 'walk' | 'talk' | 'push' | 'point' | 'cross' | 'flex' | 'shrug' | 'slump' | 'bounce' | 'cheer' | 'tired' | 'tiredWalk'
-  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave';
+  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave' | 'climb';
 export type PersonP = {
   who: Who; p: V3; act?: ActName; expr?: Expr;
   from?: {act: ActName; expr?: Expr}; k?: number;     // cross-fade from a previous action (k: 0 = from, 1 = act)
@@ -86,7 +86,12 @@ function legSide(ph: number, amp: number, knee = 0.9): Leg {
   const th = amp * Math.sin(ph), sw = pos(Math.cos(ph));
   return [th, -(0.05 + knee * sw * sw), -0.45 * pos(-Math.sin(ph)) * pos(Math.cos(ph) + 0.2), 0];
 }
-const legFront = (ph: number, lift = 0.3): Leg => [0.035, 0, 0, lift * Math.pow(pos(Math.cos(ph)), 2)];
+// UJI GERAK V2: jalan depan lama hanya memendekkan paha 0,3 tanpa lutut —
+// di strip 6,1-6,9 kaki nyaris tak terbaca berganti. Sekarang lutut menekuk.
+const legFront = (ph: number, lift = 0.3): Leg => {
+  const u = Math.pow(pos(Math.cos(ph)), 2);
+  return [0.035 + 0.11 * u, -0.40 * u, 0.16 * u, lift * u];
+};
 
 function idle(c: Ctx): Pose {
   const p = base(), t = c.t, s = c.s;
@@ -110,9 +115,9 @@ function walk(c: Ctx, amp = 1, pace = c.pace): Pose {
     p.aL = [0.55 * amp * Math.sin(ph - 0.3), 0.18 + 0.45 * pos(Math.sin(ph - 0.7)), 0];
     p.lean = 0.09 * amp; // condong jalan acuan +-5 derajat p.hd = -0.035 * Math.sin(2 * ph - 0.9);
   } else {
-    p.lR = legFront(ph, 0.3 * amp); p.lL = legFront(ph + Math.PI, 0.3 * amp);
-    p.x = 0.018 * Math.sin(ph); p.tilt = -0.035 * Math.sin(ph);
-    p.aR = [0.12 + 0.07 * Math.sin(ph - 0.3), 0.22 + 0.18 * Math.sin(ph + 0.2), 0]; p.aL = [0.12 - 0.07 * Math.sin(ph - 0.3), 0.22 - 0.18 * Math.sin(ph + 0.2), 0];
+    p.lR = legFront(ph, 0.5 * amp); p.lL = legFront(ph + Math.PI, 0.5 * amp);
+    p.x = 0.022 * Math.sin(ph); p.tilt = -0.045 * Math.sin(ph);
+    p.aR = [0.14 + 0.15 * Math.sin(ph - 0.3), 0.25 + 0.30 * Math.sin(ph + 0.2), 0]; p.aL = [0.14 - 0.15 * Math.sin(ph - 0.3), 0.25 - 0.30 * Math.sin(ph + 0.2), 0];
     p.hd = 0.045 * Math.sin(ph - 0.6);
   }
   p.y = 0.014 * amp * pos(Math.cos(2 * ph));           // spring at the passing position
@@ -124,7 +129,32 @@ function walk(c: Ctx, amp = 1, pace = c.pace): Pose {
 const ACTS: Record<ActName, (c: Ctx) => Pose> = {
   idle,
   walk: (c) => walk(c),
-  pull: (c) => { const p = walk(c); if (c.view !== 'side') { p.aR = [0.42, -0.08, 0]; p.hR = 'fist'; } else p.aL = [-0.7, 0.1, 0]; return p; },
+  // UJI GERAK V2: pull lama = walk(c) penuh, jadi orang diam yang menahan tali/kipas
+  // berbaris di tempat (kru 15,5-42,2 dtk). Sekarang kuda-kuda: kaki terbuka menahan,
+  // badan bergoyang kecil oleh tenaga, tanpa kaki berganti. Tangan diisi gripPts.
+  pull: (c) => {
+    const p = idle(c), tenaga = Math.sin(c.t * 2.3 + c.s * 2.1);
+    p.lL = [0.17, -0.06, 0, 0.05]; p.lR = [0.10, 0, 0, 0];
+    p.tilt += 0.045 + 0.022 * tenaga; p.y = -0.012 + 0.006 * tenaga;
+    p.tsy = 0.985 + 0.008 * tenaga; p.hd += -0.04 + 0.02 * tenaga; p.sh -= 0.008;
+    if (c.view !== 'side') { p.aR = [0.42, -0.08, 0]; p.hR = 'fist'; } else p.aL = [-0.7, 0.1, 0];
+    return p;
+  },
+  // UJI GERAK V2: memanjat tangga sungguhan — kaki berganti naik (paha memendek 0,65 +
+  // lutut menekuk), badan bergeser ke kaki tumpu dan berdenyut tiap anak tangga.
+  // pace = siklus/dtk (satu siklus dua langkah); tangan diisi gripPts rel/bibir.
+  climb: (c) => {
+    const p = idle(c), ph = TAU * c.pace * c.t + c.s * 2;
+    const naik = (q: number) => Math.pow(pos(Math.cos(q)), 1.4);
+    const uL = naik(ph), uR = naik(ph + Math.PI);
+    p.lL = [0.07 + 0.15 * uL, -0.55 * uL, 0.2 * uL, 0.65 * uL];
+    p.lR = [0.07 + 0.15 * uR, -0.55 * uR, 0.2 * uR, 0.65 * uR];
+    p.x = 0.035 * Math.sin(ph); p.tilt += -0.05 * Math.sin(ph);
+    p.y = 0.018 * pos(Math.cos(2 * ph)) - 0.008;
+    p.tsy = 0.99 + 0.014 * Math.cos(2 * ph + 0.4); p.hd += 0.05 * Math.sin(ph - 0.6);
+    p.hL = p.hR = 'fist';
+    return p;
+  },
   talk: (c) => {
     const p = idle(c), B = 16, q = c.f + c.s * 7, bi = Math.floor(q / B), bt = (q % B) / B;
     const G: [number, number][] = [[0.35, 1.3], [0.65, 1.75], [0.25, 0.8], [0.5, 1.05], [0.8, 2.0], [0.4, 1.55]];
@@ -286,8 +316,15 @@ function applyGripPts(p: Pose, c: PersonP, view: View, dir: number, cam: THREE.V
   const solve = (t: [number, number], s: number, shx: number, st: number): Arm => {
     const [u, e] = ik(s * t[0], t[1], s * shx, SK.SY * p.tsy + p.sh, SK.UA * st, SK.FA * st, side ? -1 : 1); return [u, e, 0];
   };
-  if (g.l) { p.aL = solve(local(g.l), side ? 1 : -1, side ? -0.025 : -SK.SX, p.stL); p.hL = 'fist'; }
-  if (g.r) { p.aR = solve(local(g.r), 1, side ? 0.02 : SK.SX, p.stR); p.hR = 'fist'; }
+  // UJI GERAK V2: IK lama menjepit jarak ke jangkauan 0,51, jadi tinju berhenti
+  // 0,05-0,20 unit sebelum roda/gagang/bibir (tangan melayang, properti bergerak
+  // sendiri). Lengan lidi kartun memanjang sampai 1,32x supaya kontak persis.
+  const jangkau = (t: [number, number], shx: number) =>
+    cl(Math.hypot(t[0] - shx, t[1] - (SK.SY * p.tsy + p.sh)) / (SK.UA + SK.FA - 0.015), 1, 1.32);
+  if (g.l) { const t = local(g.l), shx = side ? -0.025 : -SK.SX; p.stL = Math.max(p.stL, jangkau(t, shx));
+    p.aL = solve(t, side ? 1 : -1, shx, p.stL); p.hL = 'fist'; }
+  if (g.r) { const t = local(g.r), shx = side ? 0.02 : SK.SX; p.stR = Math.max(p.stR, jangkau(t, shx));
+    p.aR = solve(t, 1, shx, p.stR); p.hR = 'fist'; }
 }
 
 /** ENGINE v1.1 CARRY: a carried basket never goes into the floor. If the hanging hand would put the basket bottom (hand - 0.34,

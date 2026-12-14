@@ -416,6 +416,19 @@ const TaliBeban: React.FC<{b: V3; mouth: V3}> = ({b, mouth}) => <group>
       b={[mouth[0] + Math.cos(a) * 0.48, mouth[1] + 0.06, mouth[2] + Math.sin(a) * 0.48]} r={0.016} c="#2c2620" />;
   })}
 </group>;
+// UJI GERAK V2: sudut baling-baling lama spin*t*22 melompat 0,7 -> 189 rad dalam
+// 0,3 dtk saat menyala (dan mundur 282 rad saat mati). Ini integral kecepatan
+// sungguhan: naik halus 8,3-8,9, 22 rad/dtk, turun halus 12,8-13,6.
+function sudutKipas(t: number) {
+  const W = 22, I = (u: number) => u * u * u - 0.5 * u * u * u * u; // integral smoothstep
+  if (t < 8.3) return 0.7;
+  if (t < 8.9) return 0.7 + W * 0.6 * I((t - 8.3) / 0.6);
+  const dasar = 0.7 + W * 0.3;
+  if (t < 12.8) return dasar + W * (t - 8.9);
+  const b = dasar + W * 3.9;
+  if (t < 13.6) { const u = (t - 12.8) / 0.8; return b + W * 0.8 * (u - I(u)); }
+  return b + W * 0.4;
+}
 const Kipas: React.FC<{p: V3; ry: number; spin: number; t: number}> = ({p, ry, spin, t}) => (
   <group position={p} rotation={[0, ry, 0]}>
     <mesh position={[0, 0.82, 0]} castShadow><torusGeometry args={[0.62, 0.055, 10, 36]} /><M c="#2e5a74" /></mesh>
@@ -429,7 +442,7 @@ const Kipas: React.FC<{p: V3; ry: number; spin: number; t: number}> = ({p, ry, s
     })}
     {[0.24, 0.44].map((r) => <mesh key={r} position={[0, 0.82, 0.075]}><torusGeometry args={[r, 0.010, 6, 32]} /><M c={INK} /></mesh>)}
     {/* baling-baling berputar hanya saat menyala */}
-    <group position={[0, 0.82, 0]} rotation={[0, 0, spin * t * 22 + (1 - spin) * 0.7]}>
+    <group position={[0, 0.82, 0]} rotation={[0, 0, sudutKipas(t)]}>
       {[0, 1, 2].map((i) => (
         <mesh key={i} rotation={[0, 0, i * Math.PI * 2 / 3]} castShadow>
           <group position={[0.32, 0, 0]} rotation={[0.6, 0, 0.25]}>
@@ -438,7 +451,7 @@ const Kipas: React.FC<{p: V3; ry: number; spin: number; t: number}> = ({p, ry, s
         </mesh>))}
     </group>
     {spin > 0 && <mesh position={[0, 0.82, 0.02]} renderOrder={5}><circleGeometry args={[0.58, 36]} />
-      <meshBasicMaterial color="#39424c" transparent opacity={0.30} depthWrite={false} side={THREE.DoubleSide} /></mesh>}
+      <meshBasicMaterial color="#39424c" transparent opacity={0.30 * spin} depthWrite={false} side={THREE.DoubleSide} /></mesh>}
     <Cyl p={[0, 0.82, 0]} rt={0.15} h={0.34} c="#22282f" r={[Math.PI / 2, 0, 0]} seg={16} />
     <Box p={[0, 0.30, -0.16]} s={[0.52, 0.42, 0.44]} c="#c24a16" />
     <Box p={[0, 0.30, -0.16]} s={[0.56, 0.07, 0.48]} c={INK} />
@@ -805,7 +818,9 @@ type Dunia = ReturnType<typeof dunia>;
 const kenop = (D: Dunia): V3 => { const c = valveAt(D.B);
   return [c[0] + Math.cos(D.roda) * 0.19, c[1] + Math.sin(D.roda) * 0.176, c[2] + Math.sin(D.roda) * 0.070 + 0.05]; };
 const tepiK = (b: V3, x: number): V3 => [b[0] + x, b[1] + 0.99, b[2] + 0.72];
-const taliHand = (D: Dunia): V3 => [D.B[0] + 0.80, D.B[1] + 1.62 - D.tarik * 0.43, D.B[2] + 0.90];
+// UJI GERAK V2: gagang lama di x+0,80/z+0,90 di luar jangkauan dua tangan Raka
+// (tinju terlihat di bawah gagang). Didekatkan ke badannya; tarikan tetap 0,42.
+const taliHand = (D: Dunia): V3 => [D.B[0] + 0.68, D.B[1] + 1.58 - D.tarik * 0.42, D.B[2] + 0.82];
 const kipasP = (t: number): V3 => pts(t, [[13.5, [1.95, 0, 2.65]], [15.4, [5.1, 0, 1.9]]]);
 const kipasRy = (t: number) => seg(t, [[13.5, 2.62], [15.4, 1.2]]);
 
@@ -867,9 +882,12 @@ const Neraca: React.FC<{t: number; hook: boolean}> = ({t, hook}) => {
   </group>;
 };
 const Tangga: React.FC<{t: number; B: V3}> = ({t, B}) => {
-  const geser = seg(t, [[38.2, 0], [39.2, 1]]);
-  const x0 = lerp(B[0] + 1.28, 3.1, geser), z0 = lerp(B[2] + 0.72, 1.6, geser);
-  const x1 = lerp(B[0] + 0.80, 3.1, geser), y1 = lerp(B[1] + 1.02, 1.5, geser), z1 = lerp(B[2] + 0.58, 1.6, geser);
+  // UJI GERAK V2: tangga lama berdiri tegak tanpa sandaran lalu HILANG di t45,
+  // dan Raka turun melayang tanpa tangga. Sekarang dibaringkan di tanah sesudah
+  // panjat (38,2-39,2), ditegakkan kru lagi sebelum mendarat (61,0-62,3).
+  const geser = seg(t, [[38.2, 0], [39.2, 1]]) * (1 - seg(t, [[61.0, 0], [62.3, 1]]));
+  const x0 = lerp(B[0] + 1.28, 3.4, geser), z0 = lerp(B[2] + 0.72, 2.3, geser);
+  const x1 = lerp(B[0] + 0.80, 2.2, geser), y1 = lerp(Math.min(B[1], 0.15) + 1.02, 0.10, geser), z1 = lerp(B[2] + 0.58, 1.2, geser);
   return <group>
     {[-0.24, 0.24].map((o) => <Rod key={o} a={[x0 + o, 0.02, z0]} b={[x1 + o, y1, z1]} r={0.032} c="#7a5230" />)}
     {[0.14, 0.32, 0.5, 0.68, 0.86].map((u) => (
@@ -910,6 +928,12 @@ const TaliTahan: React.FC<{D: Dunia; t: number; hands: V3[]}> = ({D, t, hands}) 
   })}</group>;
 };
 
+// UJI GERAK V2: bidang tokoh ada di BELAKANG roda/gagang, jadi tinju rig selalu
+// tertutup properti yang dipegangnya. Tinju bola sewarna lidi (#3a2a2c, r sama
+// handTex) digambar di titik genggam itu sendiri, di depan properti.
+const Tinju: React.FC<{p: V3}> = ({p}) => (
+  <mesh position={p} castShadow><sphereGeometry args={[0.048, 14, 10]} /><M c="#3a2a2c" /></mesh>);
+
 function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
   const B = D.B, heboh = hook ? 0.3 : Math.max(denyut(t, 20.2, 24.3, 0.6) * 0.75, denyut(t, 42.0, 47, 0.5), denyut(t, 62.4, 66, 0.4) * 0.85);
   const ker = kerumunan(t, heboh);
@@ -937,10 +961,17 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
         : diNeraca ? {r: [2.45, 1.35 + Math.sin(t * 1.4) * 0.12, -0.2]} : undefined};
   } else if (t < 38.1) { // memanjat tangga sungguhan: kaki naik bertahap, tangan di rel lalu bibir
     const u = cl((t - 34.6) / 2.6), langkah = sm(u) + Math.sin(u * Math.PI * 5) * 0.018;
-    const p = t < 37.2 ? l3([1.45, 0, 1.05], [0.98, 0.72, 0.70], langkah)
-      : l3([0.98, 0.72, 0.70], [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12], sm(cl((t - 37.2) / 0.9)));
-    raka = {who: 'rakaBalon', p, act: 'pull', expr: t < 37.2 ? 'angry' : 'grin', view: 'front', seed: 3,
-      gripPts: {l: [p[0] - 0.30, p[1] + 1.12, p[2] - 0.08], r: tepiK(B, 0.72)}, gaze: [0, 2.6, 0]};
+    const p = t < 37.2 ? l3([1.45, 0, 1.05], [0.98, 0.62, 0.70], langkah)
+      : l3([0.98, 0.62, 0.70], [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12], sm(cl((t - 37.2) / 0.9)));
+    // UJI GERAK V2: pose climb (kaki berganti+lutut), tangan di dua rel tangga
+    // berganti tinggi mengikuti langkah, baru memegang bibir saat sudah dekat
+    // (lama: tangan kanan ditargetkan ke bibir 0,71 unit, jangkauan 0,51).
+    const ganti = Math.sin(u * Math.PI * 5) * 0.09;
+    raka = {who: 'rakaBalon', p, act: 'climb', pace: 0.96, expr: t < 37.2 ? 'angry' : 'grin', view: 'front', seed: 3,
+      gripPts: t < 36.9
+        ? {l: [p[0] - 0.34, p[1] + 1.14 + ganti, p[2] - 0.10], r: [p[0] + 0.30, p[1] + 1.06 - ganti, p[2] - 0.10]}
+        : {l: tepiK(B, 0.50), r: tepiK(B, 0.80)},
+      gaze: [0, 2.6, 0]};
   } else if (t < 62.7) {
     const diRoda = t > 39.7 && t < 42.6, diTali = t > 46.5 && t < 51.6;
     raka = {who: 'rakaBalon', p: [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12], seed: 3, view: 'front',
@@ -948,28 +979,40 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
       expr: t < 40.15 ? 'worried' : t < 42.2 ? 'surprised' : t < 44.8 ? 'shock' : diTali ? 'worried' : t > 59 ? 'happy' : 'grin',
       gaze: diRoda ? valveAt(B) : diTali ? [B[0], B[1] + 7, B[2]] : [B[0] + 7, B[1] + 1.2, B[2]],
       gripPts: diRoda ? {l: kenop(D), r: tepiK(B, 0.70)}
-        : diTali ? {l: taliHand(D), r: [taliHand(D)[0] + 0.16, taliHand(D)[1] - 0.10, taliHand(D)[2]]}
+        : diTali ? {l: [taliHand(D)[0] - 0.09, taliHand(D)[1], taliHand(D)[2]], r: [taliHand(D)[0] + 0.11, taliHand(D)[1] - 0.02, taliHand(D)[2]]}
         : {l: tepiK(B, 0.16), r: tepiK(B, 0.70)}};
   } else { // turun tangga sisi lalu gag besar menghadap kamera
-    const p = pts(t, [[62.7, [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12]], [63.25, [1.05, 0.55, 0.85]], [63.8, [1.5, 0, 1.3]]]);
-    raka = {who: 'rakaBalon', p, seed: 3, view: 'front',
-      act: t < 63.8 ? 'pull' : t < 64.3 ? 'lookSide' : 'shrug',
+    const p = pts(t, [[62.7, [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12]], [63.15, [1.02, 0.58, 0.78]], [63.8, [1.5, 0, 1.3]]]);
+    // UJI GERAK V2: turun tangga yang sudah ditegakkan lagi (pose climb, tangan
+    // bibir lalu rel). lf shrug dihitung dari awal gag: lama lf=frame global,
+    // shrug muncul seketika penuh di 64,3 lalu runtuh di frame terakhir.
+    raka = {who: 'rakaBalon', p, seed: 3, view: 'front', pace: 1.1,
+      lf: Math.max(0, Math.round((t - 64.3) * 30)),
+      act: t < 63.8 ? 'climb' : t < 64.3 ? 'lookSide' : 'shrug',
       expr: t < 64.3 ? 'surprised' : 'grin', gaze: t < 64.3 ? [0, 1.1, 0.5] : 'cam',
-      gripPts: t < 63.8 ? {l: tepiK(B, 0.72)} : undefined};
+      gripPts: t < 63.15 ? {l: tepiK(B, 0.50), r: tepiK(B, 0.80)}
+        : t < 63.8 ? {l: [p[0] - 0.32, p[1] + 1.10, p[2] - 0.10], r: [p[0] + 0.28, p[1] + 1.02, p[2] - 0.10]} : undefined};
   }
   // PILOT: mengarahkan -> naik keranjang -> roda/arahtangan
+  // UJI GERAK V2: pilot lama meluncur tanpa kaki jalan (point/talk sambil pindah)
+  // lalu melayang bersedekap masuk keranjang. Sekarang jalan sungguhan antar
+  // perhentian, lalu memanjat tangga yang sama dan melangkah ke sisi kiri.
   const pilot: PersonP = t < 12.2
-    ? {who: 'pilot', p: pts(t, [[5.4, [3.0, 0, -1.4]], [9, [2.6, 0, 0.2]], [12.2, [1.5, 0, 1.1]]]),
-        act: t < 8.2 ? 'point' : 'talk', expr: 'proud', view: 'front', seed: 7, gaze: [0, 1.2, 0]}
+    ? {who: 'pilot', p: pts(t, [[5.4, [3.0, 0, -1.4]], [7.2, [3.0, 0, -1.4]], [9.4, [2.6, 0, 0.2]], [10.8, [2.6, 0, 0.2]], [12.2, [1.5, 0, 1.1]]]),
+        act: (t > 7.2 && t < 9.4) || t > 10.8 ? 'walk' : t < 7.2 ? 'point' : 'talk',
+        pace: 1.15, expr: 'proud', view: 'front', seed: 7, gaze: [0, 1.2, 0]}
     : {who: 'pilot',
-        p: t < 13.2 ? l3([1.5, 0, 1.1], [B[0] - 0.46, B[1] + 0.28, B[2] + 0.10], sm(cl((t - 12.2) / 1.0)))
+        p: t < 13.7 ? pts(t, [[12.2, [1.5, 0, 1.1]], [12.9, [1.0, 0.58, 0.75]], [13.35, [0.25, B[1] + 0.34, 0.30]], [13.7, [B[0] - 0.46, B[1] + 0.28, B[2] + 0.10]]])
           : [B[0] - 0.46, B[1] + 0.28, B[2] + 0.10],
-        seed: 7, view: 'front',
-        act: (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) ? 'pull'
+        seed: 7, view: 'front', pace: 1.2,
+        act: t < 13.35 ? 'climb' : t < 13.7 ? 'walk'
+          : (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) ? 'pull'
           : t > 39.3 && t < 40.2 ? 'point' : t > 44.7 && t < 46.6 ? 'point' : 'cross',
         expr: t > 42.2 && t < 44.8 ? 'grin' : t > 46.6 && t < 51.6 ? 'neutral' : 'proud',
         gaze: t > 39.3 && t < 43 ? valveAt(B) : [B[0], B[1] + 5, B[2]],
-        gripPts: (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 39.65)
+        gripPts: t < 12.9 ? {l: [0.78, 1.12, 0.62], r: [1.22, 1.02, 0.66]}
+          : t < 13.7 ? {l: tepiK(B, 0.30), r: tepiK(B, 0.78)}
+          : (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 39.65)
           ? {r: kenop(D), l: tepiK(B, -0.70)} : {l: tepiK(B, -0.70)}};
   // KRU: kipas/mulut -> tali penahan -> melambai -> menyambut
   const kruP = pts(t, [[5.4, [2.9, 0, 3.0]], [13.5, [2.9, 0, 3.0]], [15.4, [5.6, 0, 2.4]], [17.5, [3.0, 0, -1.3]],
@@ -978,7 +1021,7 @@ function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
     [44, [-2.9, 0, 1.4]], [61, [-3.4, 0, 0.8]], [62.8, [-2.4, 0, 1.1]]]);
   const menahan = t > 15.5 && t < 42.2, menyambut = t > 62.2;
   const kru: PersonP = {who: 'kru', p: kruP, seed: 5, view: 'front',
-    act: t < 13.5 ? 'push' : t < 17.5 ? 'walk' : menahan || menyambut ? 'pull' : 'wave',
+    act: t < 13.5 ? 'pull' : t < 17.5 ? 'walk' : menahan || menyambut ? 'pull' : 'wave', // diam memegang kipas, bukan jalan di tempat
     expr: menahan ? 'angry' : t > 42.2 ? 'happy' : 'neutral', pace: 1.2,
     gripPts: t < 13.5 ? {l: [2.45, 0.98, 2.45], r: [2.65, 0.92, 2.75]}
       : menahan || menyambut ? {l: [kruP[0] - 0.38, 0.92, kruP[2] + 0.15], r: [kruP[0] - 0.22, 0.84, kruP[2] + 0.22]} : undefined};
@@ -1079,14 +1122,20 @@ function sceneAt(t: number, take: number): Shot {
       {D.upright > 0.35 && <TaliBeban b={B} mouth={D.mouth} />}
       {!hook && t > 46.4 && t < 52.2 && <TaliKatup mouth={D.mouth} hand={taliHand(D)} sway={D.sway} />}
       <Keranjang b={B} flame={D.flame} t={t} mouth={D.mouth} tilt={D.tilt} roda={D.roda} />
+      {!hook && ((t > 13.8 && t < 20.5) || (t > 37.4 && t < 42.6) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4))
+        && <Tinju p={[kenop(D)[0], kenop(D)[1], kenop(D)[2] + 0.06]} />}
+      {!hook && t > 46.5 && t < 51.6 && <>
+        <Tinju p={[taliHand(D)[0] - 0.09, taliHand(D)[1], taliHand(D)[2] + 0.05]} />
+        <Tinju p={[taliHand(D)[0] + 0.11, taliHand(D)[1] - 0.02, taliHand(D)[2] + 0.05]} />
+      </>}
       {D.flame > 0.05 && <Riak p={[D.mouth[0], D.mouth[1] + 0.15, D.mouth[2]]} k={D.flame * 0.8} t={t} />}
       {D.valve > 0.03 && <Riak p={[top[0] + 0.18, top[1] + 0.12, top[2]]} k={D.valve} t={t} />}
-      {!hook && t < 20.5 && <Kipas p={kipasP(t)} ry={kipasRy(t)} spin={denyut(t, 8.3, 12.8, 0.25)} t={t} />}
+      {!hook && t < 20.5 && <Kipas p={kipasP(t)} ry={kipasRy(t)} spin={denyut(t, 8.3, 12.9, 0.6)} t={t} />}
       {!hook && t >= 20.5 && <Kipas p={[5.1, 0, 1.9]} ry={1.2} spin={0} t={t} />}
       {!hook && <Aliran t={t} mouth={D.mouth} />}
       {!hook && t > 7.6 && t < 13.8 && <Rod a={crown} b={[-4.32, 0.95, -1.18]} r={0.024} c="#4a3a28" />}
       <Neraca t={t} hook={hook} />
-      {!hook && t < 45 && <Tangga t={t} B={B} />}
+      {!hook && <Tangga t={t} B={B} />}
       {!hook && <TaliTahan D={D} t={t} hands={kruTangan} />}
       {!hook && <LapisanAngin t={t} />}
       {!hook && <Debu p={[0, 0, 0]} k={t > 42.1 && t < 43.6 ? cl((t - 42.1) / 1.1) : t > 62.5 && t < 64 ? cl((t - 62.5) / 1.1) : -1} />}
