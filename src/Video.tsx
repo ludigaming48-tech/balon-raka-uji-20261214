@@ -10,7 +10,7 @@ import {ThreeCanvas} from '@remotion/three';
 import {useThree} from '@react-three/fiber';
 import * as THREE from 'three';
 import {Character, type PersonP} from './engine/chars/rig';
-import {CAPS, SHOTS, TOTAL} from './timing';
+import {CAPS, TOTAL} from './timing';
 
 export {TOTAL};
 type V3 = [number, number, number];
@@ -37,7 +37,7 @@ function makeTex(key: string, w: number, h: number, draw: (g: CanvasRenderingCon
 const kainTex = () => makeTex('kain', 1024, 1024, (g) => {
   const N = 16, s = 1024 / N;
   for (let i = 0; i < N; i++) {
-    g.fillStyle = i % 2 ? '#f6dcb0' : '#c9251b'; g.fillRect(i * s, 0, s, 1024);
+    g.fillStyle = i % 2 ? '#f2cf96' : '#b91408'; g.fillRect(i * s, 0, s, 1024);
     g.fillStyle = i % 2 ? 'rgba(180,140,90,0.13)' : 'rgba(90,10,8,0.16)';
     g.fillRect(i * s + s * 0.62, 0, s * 0.38, 1024); // sisi teduh tiap panel, bacaan bentuk
   }
@@ -160,8 +160,8 @@ const Sky = () => {
     vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec3 v; void main(){
       float h = normalize(v).y;
-      vec3 top = vec3(0.184,0.353,0.659); vec3 mid = vec3(0.282,0.451,0.761);
-      vec3 hor = vec3(0.380,0.545,0.820); vec3 haze = vec3(0.608,0.643,0.714);
+      vec3 top = vec3(0.075,0.259,0.659); vec3 mid = vec3(0.145,0.373,0.776);
+      vec3 hor = vec3(0.263,0.506,0.839); vec3 haze = vec3(0.494,0.604,0.741);
       vec3 c = h > 0.16 ? mix(mid, top, smoothstep(0.16,0.62,h)) : mix(hor, mid, smoothstep(-0.02,0.16,h));
       c = mix(haze, c, smoothstep(-0.015, 0.055, h));
       gl_FragColor = vec4(c,1.0); }`,
@@ -172,7 +172,7 @@ const Cloud: React.FC<{p: V3; s: number}> = ({p, s}) => (
   <group position={p} scale={s}>
     {([[0, 0, 0, 1.7], [1.4, -0.14, 0, 1.15], [-1.4, -0.16, 0, 1.1], [0.5, 0.3, 0, 1.05]] as number[][]).map(([x, y, z, r], i) => (
       <mesh key={i} position={[x, y, z]} scale={[1, 0.40, 0.55]}><sphereGeometry args={[r, 20, 14]} />
-        <meshBasicMaterial color="#eef0ea" fog={false} /></mesh>))}
+        <meshStandardMaterial color="#f4f6f2" roughness={1} /></mesh>))}
   </group>);
 
 // ---------- kain balon: satu permukaan parametrik ----------
@@ -343,24 +343,30 @@ const Flame: React.FC<{a: V3; b: V3; k: number; t: number}> = ({a, b, k, t}) => 
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
   const w = (0.82 + 0.18 * cl(k)) * (1 + Math.sin(t * 39) * 0.05);
   return <group position={A} quaternion={q}>
-    <FlameLayer r={0.220 * w} len={len} c1="#d94a12" c2="#f07a18" o={0.50} t={t} ph={0} ro={8} />
+    <FlameLayer r={0.265 * w} len={len} c1="#d94a12" c2="#f07a18" o={0.50} t={t} ph={0} ro={8} />
     <FlameLayer r={0.150 * w} len={len * 0.86} c1="#f59a1f" c2="#ffc93a" o={0.78} t={t} ph={2.1} ro={9} />
     <FlameLayer r={0.100 * w} len={len * 0.64} c1="#ffd968" c2="#fff3c0" o={0.98} t={t} ph={4.2} ro={10} />
     <FlameLayer r={0.095 * w} len={len * 0.24} c1="#2f6fd4" c2="#6fb7ff" o={0.92} t={t} ph={1.3} ro={11} />
-    <pointLight position={[0, len * 0.4, 0]} intensity={5 * k} distance={6} color="#ff9a3a" />
+    {[0,1,2,3].map((i)=>{ const a=i*1.7+t*2.3, off=0.13+0.05*Math.sin(t*23+i*2.0);
+      return <group key={i} position={[Math.cos(a)*off, len*0.10, Math.sin(a)*off]} rotation={[Math.sin(a)*0.20,0,Math.cos(a)*0.20]}>
+        <FlameLayer r={0.085*w} len={len*(0.62+0.16*Math.sin(t*19+i*2.4))} c1="#e05a10" c2="#ffb02e" o={0.66} t={t} ph={i*1.9+0.7} ro={9} /></group>; })}
+    {Array.from({length:22}).map((_,i)=>{ const u=(t*(0.9+rnd(i)*0.9)+rnd(i*3))%1, a=rnd(i*7)*6.28;
+      return <mesh key={'b'+i} position={[Math.cos(a)*(0.05+u*0.24), u*len*1.05, Math.sin(a)*(0.05+u*0.20)]} renderOrder={12}>
+        <sphereGeometry args={[0.016+0.012*(1-u),6,5]} /><meshBasicMaterial color={i%3?'#ffcf5a':'#ff7a1e'} transparent opacity={0.95*(1-u)} depthWrite={false} /></mesh>; })}
+    <pointLight position={[0, len * 0.4, 0]} intensity={8 * k} distance={6} color="#ff9a3a" />
   </group>;
 };
 // riak udara panas tipis (puncak/mulut), selektif dan kausal
 const Riak: React.FC<{p: V3; k: number; t: number}> = ({p, k, t}) => k <= 0.02 ? null : <group>
-  {[0, 1, 2].map((i) => {
-    const u = ((t * 0.55 + i / 3) % 1);
-    return <mesh key={i} position={[p[0] + Math.sin(t * 3 + i * 2.1) * 0.10, p[1] + u * 1.15, p[2]]}
-      scale={[1, 0.45, 1]} renderOrder={6}>
-      <sphereGeometry args={[0.20 + u * 0.30, 14, 10]} />
-      <meshBasicMaterial color="#fff3da" transparent opacity={0.34 * k * (1 - u)} depthWrite={false} /></mesh>;
+  {Array.from({length:34}).map((_, i) => {
+    const u = (t * (0.35 + rnd(i) * 0.35) + rnd(i * 3)) % 1, a = rnd(i * 7) * 6.28;
+    return <mesh key={i} position={[p[0] + Math.cos(a) * (0.08 + u * 0.55) + Math.sin(t * 7 + i) * 0.08 * u, p[1] + u * 1.7, p[2] + Math.sin(a) * (0.08 + u * 0.4)]}
+      scale={[0.55, 2.4, 0.55]} renderOrder={6}>
+      <sphereGeometry args={[0.035 + u * 0.05, 8, 6]} />
+      <meshBasicMaterial color="#ffe2b0" transparent opacity={0.55 * k * (1 - u)} depthWrite={false} /></mesh>;
   })}
 </group>;
-const Keranjang: React.FC<{b: V3; flame?: number; t: number; mouth?: V3; tilt?: number}> = ({b, flame = 0, t, mouth, tilt = 0}) => {
+const Keranjang: React.FC<{b: V3; flame?: number; t: number; mouth?: V3; tilt?: number; roda?: number}> = ({b, flame = 0, t, mouth, tilt = 0, roda = 0}) => {
   const v = valveAt(b);
   // RONDE PERBAIKAN NOMOR 5 — rangka TIDAK lagi memotong wajah: keranjang dilebarkan, empat tiang
   // nyaris tegak di SUDUT (di luar kedua kepala), tanpa palang depan, blok pembakar di atas kepala
@@ -392,12 +398,12 @@ const Keranjang: React.FC<{b: V3; flame?: number; t: number; mouth?: V3; tilt?: 
     <Rod a={[0.66, 1.12, -0.48]} b={[0.16, 2.02, -0.12]} r={0.022} c="#22282f" />
     {/* pipa katup lewat celah tengah antar kepala ke roda merah besar di depan bibir (titik kontak ECU) */}
     <Rod a={[0.02, 2.00, 0.14]} b={[v[0] - b[0], v[1] - b[1] + 0.10, v[2] - b[2] - 0.04]} r={0.022} c="#39424c" />
-    <group position={[v[0] - b[0], v[1] - b[1], v[2] - b[2]]} rotation={[0.38, 0, 0]}>
-      <mesh castShadow><torusGeometry args={[0.145, 0.034, 10, 26]} /><M c="#c01e10" /></mesh>
+    <group position={[v[0] - b[0], v[1] - b[1], v[2] - b[2]]} rotation={[0.38, 0, 0]}><group rotation={[0, 0, roda]}>
+      <mesh castShadow><torusGeometry args={[0.190, 0.040, 10, 30]} /><M c="#b91408" /></mesh><mesh position={[0.190,0,0.03]} castShadow><sphereGeometry args={[0.052,12,10]} /><M c="#f2b01e" /></mesh>
       {[0, Math.PI / 3, 2 * Math.PI / 3].map((a) => (
-        <Box key={a} p={[0, 0, 0]} s={[0.29, 0.038, 0.038]} c="#8c1a12" r={[0, 0, a]} />))}
-      <Cyl p={[0, 0, 0]} rt={0.050} h={0.10} c="#22282f" r={[Math.PI / 2, 0, 0]} seg={12} />
-    </group>
+        <Box key={a} p={[0, 0, 0]} s={[0.38, 0.042, 0.042]} c="#8c1a12" r={[0, 0, a]} />))}
+      <Cyl p={[0, 0, 0]} rt={0.055} h={0.11} c="#22282f" r={[Math.PI / 2, 0, 0]} seg={12} />
+    </group></group>
     {mouth && flame > 0 && <Flame a={[0, 2.30, 0]} b={[mouth[0] - b[0], mouth[1] - b[1] + 0.24, mouth[2] - b[2]]} k={flame} t={t} />}
   </group>;
 };
@@ -431,6 +437,8 @@ const Kipas: React.FC<{p: V3; ry: number; spin: number; t: number}> = ({p, ry, s
           </group>
         </mesh>))}
     </group>
+    {spin > 0 && <mesh position={[0, 0.82, 0.02]} renderOrder={5}><circleGeometry args={[0.58, 36]} />
+      <meshBasicMaterial color="#39424c" transparent opacity={0.30} depthWrite={false} side={THREE.DoubleSide} /></mesh>}
     <Cyl p={[0, 0.82, 0]} rt={0.15} h={0.34} c="#22282f" r={[Math.PI / 2, 0, 0]} seg={16} />
     <Box p={[0, 0.30, -0.16]} s={[0.52, 0.42, 0.44]} c="#c24a16" />
     <Box p={[0, 0.30, -0.16]} s={[0.56, 0.07, 0.48]} c={INK} />
@@ -455,8 +463,8 @@ const Papan: React.FC<{p: V3; ry?: number; st: number}> = ({p, ry = 0.18, st}) =
   </group>);
 
 // ---------- set lapangan festival pagi ----------
-const House: React.FC<{p: V3; ry?: number; w?: number; wall?: string}> = ({p, ry = 0, w = 3.6, wall}) => {
-  const h = 1.9, d = 2.5;
+const House: React.FC<{p: V3; ry?: number; w?: number; wall?: string; hh?: number}> = ({p, ry = 0, w = 4.6, wall, hh = 3.4}) => {
+  const h = hh, d = 3.2;
   return <group position={p} rotation={[0, ry, 0]}>
     <Box p={[0, h / 2, 0]} s={[w, h, d]} map={wall ? undefined : bataTex()} c={wall} />
     <Box p={[0, 0.09, 0]} s={[w + 0.14, 0.18, d + 0.14]} c="#a8906c" />
@@ -464,34 +472,41 @@ const House: React.FC<{p: V3; ry?: number; w?: number; wall?: string}> = ({p, ry
     {[1, -1].map((sx) => [1, -1].map((sz) => (
       <Box key={sx + ',' + sz} p={[sx * w / 2, h / 2, sz * d / 2]} s={[0.075, h, 0.075]} c={INK} />)))}
     {[1, -1].map((s) => <group key={s}>
-      <Box p={[0, h + 0.44, s * 0.72]} s={[w + 0.8, 0.10, 1.85]} map={atapTex()} r={[s * 0.60, 0, 0]} />
-      <Box p={[0, h - 0.02, s * 1.52]} s={[w + 0.86, 0.11, 0.11]} c={INK} />
-      {[1, -1].map((sx) => <Rod key={sx} a={[sx * (w / 2 + 0.42), h - 0.02, s * 1.52]}
+      <Box p={[0, h + 0.44, s * 0.92]} s={[w + 0.8, 0.10, 2.25]} map={atapTex()} r={[s * 0.60, 0, 0]} />
+      <Box p={[0, h - 0.02, s * 1.90]} s={[w + 0.86, 0.11, 0.11]} c={INK} />
+      {[1, -1].map((sx) => <Rod key={sx} a={[sx * (w / 2 + 0.42), h - 0.02, s * 1.90]}
         b={[sx * (w / 2 + 0.42), h + 0.92, 0]} r={0.045} c={INK} />)}
     </group>)}
     <Box p={[0, h + 0.94, 0]} s={[w + 0.88, 0.12, 0.18]} c={INK} />
     {[1, -1].map((s) => <mesh key={'g' + s} position={[s * (w / 2 - 0.01), h, 0]} rotation={[0, s * Math.PI / 2, 0]} castShadow receiveShadow>
       <shapeGeometry args={[(() => { const sh = new THREE.Shape(); sh.moveTo(-d / 2, 0); sh.lineTo(d / 2, 0); sh.lineTo(0, 0.86); sh.closePath(); return sh; })()]} />
       <M c="#ecd9b4" side={THREE.DoubleSide} /></mesh>)}
-    <Box p={[-w * 0.24, 0.74, d / 2 + 0.04]} s={[0.70, 1.52, 0.08]} c={INK} />
-    <Box p={[-w * 0.24, 0.74, d / 2 + 0.07]} s={[0.58, 1.40, 0.06]} c="#4c3524" map={kayuTex()} />
-    <Box p={[w * 0.26, 1.16, d / 2 + 0.04]} s={[0.86, 0.86, 0.08]} c={INK} />
-    <Box p={[w * 0.26, 1.16, d / 2 + 0.08]} s={[0.70, 0.70, 0.05]} c="#2c4258" />
-    <Box p={[w * 0.26, 1.16, d / 2 + 0.11]} s={[0.07, 0.70, 0.03]} c={INK} />
-    <Box p={[w * 0.26, 1.16, d / 2 + 0.11]} s={[0.70, 0.07, 0.03]} c={INK} />
+    <Box p={[-w * 0.24, 1.00, d / 2 + 0.04]} s={[0.94, 2.04, 0.08]} c={INK} />
+    <Box p={[-w * 0.24, 1.00, d / 2 + 0.07]} s={[0.80, 1.92, 0.06]} c="#4c3524" map={kayuTex()} />
+    <Box p={[w * 0.26, 1.55, d / 2 + 0.04]} s={[0.86, 0.86, 0.08]} c={INK} />
+    <Box p={[w * 0.26, 1.55, d / 2 + 0.08]} s={[0.70, 0.70, 0.05]} c="#2c4258" />
+    <Box p={[w * 0.26, 1.55, d / 2 + 0.11]} s={[0.07, 0.70, 0.03]} c={INK} />
+    <Box p={[w * 0.26, 1.55, d / 2 + 0.11]} s={[0.70, 0.07, 0.03]} c={INK} />
     {/* detail terpilih ronde perbaikan: cerobong, daun jendela hijau, kilau kaca, ambang, jendela kecil */}
     <Box p={[w * 0.30, h + 0.95, -0.35]} s={[0.34, 0.85, 0.34]} map={bataTex()} />
     <Box p={[w * 0.30, h + 1.40, -0.35]} s={[0.46, 0.10, 0.46]} c={INK} />
     {[1, -1].map((sx) => <group key={'sh' + sx}>
-      <Box p={[w * 0.26 + sx * 0.62, 1.16, d / 2 + 0.05]} s={[0.30, 0.90, 0.06]} c="#3f5a44" />
-      <Box p={[w * 0.26 + sx * 0.62, 1.16, d / 2 + 0.09]} s={[0.05, 0.82, 0.03]} c={INK} />
+      <Box p={[w * 0.26 + sx * 0.62, 1.55, d / 2 + 0.05]} s={[0.30, 0.90, 0.06]} c="#3f5a44" />
+      <Box p={[w * 0.26 + sx * 0.62, 1.55, d / 2 + 0.09]} s={[0.05, 0.82, 0.03]} c={INK} />
     </group>)}
-    <Box p={[w * 0.26 - 0.14, 1.30, d / 2 + 0.115]} s={[0.10, 0.52, 0.02]} c="#9fc2e0" r={[0, 0, 0.5]} />
-    <Box p={[w * 0.26, 0.68, d / 2 + 0.09]} s={[1.0, 0.08, 0.16]} c="#a8906c" />
+    <Box p={[w * 0.26 - 0.14, 1.69, d / 2 + 0.115]} s={[0.10, 0.52, 0.02]} c="#9fc2e0" r={[0, 0, 0.5]} />
+    <Box p={[w * 0.26, 1.07, d / 2 + 0.09]} s={[1.0, 0.08, 0.16]} c="#a8906c" />
     <Box p={[-w * 0.24, 0.05, d / 2 + 0.22]} s={[0.95, 0.10, 0.42]} c="#b49a74" />
-    <Box p={[w * 0.02, 1.30, d / 2 + 0.04]} s={[0.52, 0.52, 0.08]} c={INK} />
-    <Box p={[w * 0.02, 1.30, d / 2 + 0.08]} s={[0.40, 0.40, 0.05]} c="#2c4258" />
-    <Box p={[w * 0.02, 1.30, d / 2 + 0.11]} s={[0.06, 0.40, 0.03]} c={INK} />
+    <Box p={[w * 0.02, 2.55, d / 2 + 0.04]} s={[0.52, 0.52, 0.08]} c={INK} />
+    <Box p={[w * 0.02, 2.55, d / 2 + 0.08]} s={[0.40, 0.40, 0.05]} c="#2c4258" />
+    <Box p={[w * 0.02, 2.55, d / 2 + 0.11]} s={[0.06, 0.40, 0.03]} c={INK} />
+    {[-0.34, 0.30].map((fx) => <group key={'u'+fx}>
+      <Box p={[w * fx, h - 0.72, d / 2 + 0.04]} s={[0.72, 0.86, 0.08]} c={INK} />
+      <Box p={[w * fx, h - 0.72, d / 2 + 0.08]} s={[0.58, 0.72, 0.05]} c="#23405c" />
+      <Box p={[w * fx, h - 0.72, d / 2 + 0.11]} s={[0.06, 0.72, 0.03]} c={INK} />
+    </group>)}
+    <Box p={[-w * 0.24, 2.22, d / 2 + 0.30]} s={[1.35, 0.07, 0.72]} c="#a8321c" r={[0.42, 0, 0]} />
+    <Box p={[0, 0.16, d / 2 + 0.03]} s={[w, 0.32, 0.06]} c="#8a6f4c" />
   </group>;
 };
 const Tree: React.FC<{p: V3; s?: number}> = ({p, s = 1}) => (
@@ -535,54 +550,194 @@ const Pagar: React.FC<{a: V3; b: V3}> = ({a, b}) => {
     })}
   </group>;
 };
-const Lapangan: React.FC<{t: number; papan?: number; angin?: number}> = ({t, papan = 0, angin = 1}) => <group>
-  {/* tanah kering krem besar, petak rumput pudar jauh, garis kapur */}
-  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, -10]} receiveShadow>
-    <planeGeometry args={[220, 160]} /><M c="#fceed0" /></mesh>
-  {[[-16, -22, 26, 12, '#93a463'], [14, -26, 30, 14, '#8a9a5c'], [-20, -6, 16, 10, '#9cab6c'],
-    [19, -8, 18, 11, '#93a463'], [0, -38, 44, 12, '#7f9154'], [-14, 12, 20, 9, '#a3b174'],
-    [16, 13, 22, 10, '#93a463']].map(([x, z, w, d, c], i) => (
-    <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x as number, -0.02 + i * 0.001, z as number]} receiveShadow>
-      <planeGeometry args={[w as number, d as number]} /><M c={c as string} /></mesh>))}
-  {/* lingkaran kapur area balon + garis sumbu */}
-  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
-    <ringGeometry args={[3.35, 3.58, 56]} /><M c="#fbf4e2" /></mesh>
-  <mesh rotation={[-Math.PI / 2, 0, 0.55]} position={[-1.2, 0.003, -1.6]} receiveShadow>
-    <planeGeometry args={[0.16, 11]} /><M c="#f2e6cc" /></mesh>
-  {/* deret bangunan rendah jauh + pohon, tiga lapis */}
-  <House p={[-6.4, 0, -13.5]} ry={0.24} w={4.0} />
-  <House p={[6.8, 0, -14.5]} ry={-0.18} w={3.6} wall="#e4d0aa" />
-  <House p={[0.6, 0, -17.5]} ry={0.04} w={3.4} />
-  <House p={[-13.5, 0, -17]} ry={0.4} w={3.2} wall="#dcc7a0" />
-  <House p={[14, 0, -18]} ry={-0.35} w={3.4} />
-  <Tree p={[-4.6, 0, -9.5]} s={1.05} />
-  <Tree p={[9.5, 0, -10]} s={1.0} />
-  <Tree p={[-10.5, 0, -8]} s={0.92} />
-  <Tree p={[3.4, 0, -12.5]} s={0.88} />
-  <Bendera p={[-4.4, 0, -3.6]} t={t} angin={angin} />
-  <Bendera p={[4.8, 0, -4.2]} t={t} c="#2f7f78" angin={angin} />
-  <Pagar a={[-6.5, 0, -4.6]} b={[-2.2, 0, -5.4]} />
-  <Pagar a={[2.6, 0, -5.4]} b={[7.0, 0, -4.6]} />
-  <Papan p={[3.15, 0, -2.7]} st={papan} />
-  <Cloud p={[-22, 17, -58]} s={2.2} />
-  <Cloud p={[18, 20, -64]} s={2.6} />
-  <Cloud p={[-3, 26, -78]} s={3.0} />
-  <Cloud p={[34, 14, -40]} s={1.7} />
+// ---------- V2: dunia tanah satu peta (lapangan, jalan, petak, sungai) ----------
+// Peta digambar sekali di kanvas 2048: dekat terbaca jaluran/jejak/nat, dari ketinggian
+// terbaca petak-jalan-sungai. Bidang 180x130 berpusat z=-12.
+const tanahTex = () => makeTex('tanah-v2', 2048, 1480, (g) => {
+  const X = (x: number) => (x + 90) / 180 * 2048, Z = (z: number) => (z + 77) / 130 * 1480, S = 2048 / 180;
+  g.fillStyle = '#7d8f4a'; g.fillRect(0, 0, 2048, 1480);
+  // petak ladang jauh
+  const petak = ['#6d8140', '#93a355', '#c9a45e', '#5f7539', '#a8ad62', '#b98f4e', '#7d8f4a'];
+  for (let i = 0; i < 90; i++) {
+    const x = -90 + rnd(i * 3) * 180, z = -77 + rnd(i * 7) * 130;
+    if (Math.abs(x) < 24 && z > -30 && z < 18) continue;
+    g.save(); g.translate(X(x), Z(z)); g.rotate((rnd(i) - 0.5) * 0.5);
+    g.fillStyle = petak[i % petak.length];
+    const w = (9 + rnd(i * 11) * 18) * S, d = (6 + rnd(i * 13) * 11) * S;
+    g.fillRect(-w / 2, -d / 2, w, d);
+    g.strokeStyle = 'rgba(52,64,32,0.55)'; g.lineWidth = 4; g.strokeRect(-w / 2, -d / 2, w, d);
+    g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 3;
+    for (let k = -d / 2; k < d / 2; k += 14) { g.beginPath(); g.moveTo(-w / 2, k); g.lineTo(w / 2, k); g.stroke(); }
+    g.restore();
+  }
+  // sungai melengkung jauh di belakang + tepi pasir
+  const sungai = (w: number, c: string) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath();
+    g.moveTo(X(-92), Z(-44)); g.bezierCurveTo(X(-45), Z(-58), X(-12), Z(-38), X(18), Z(-50));
+    g.bezierCurveTo(X(48), Z(-62), X(70), Z(-46), X(92), Z(-54)); g.stroke(); };
+  sungai(5.4 * S, '#cbb07a'); sungai(4.2 * S, '#2e6ea8'); sungai(1.2 * S, '#5d97c4');
+  // jalan desa melintasi belakang lapangan + cabang ke gerbang
+  const jalan = (pts: number[][], w: number) => {
+    for (const [ww, c] of [[w + 0.35, '#5d554a'], [w, '#8d8578']] as [number, string][]) {
+      g.strokeStyle = c; g.lineWidth = ww * S; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+      pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); }
+    g.strokeStyle = '#e8dfc8'; g.lineWidth = 0.13 * S; g.setLineDash([16, 20]); g.beginPath();
+    pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); g.setLineDash([]);
+  };
+  jalan([[-92, -24], [-46, -20], [-16, -23], [14, -21], [48, -26], [92, -22]], 3.4);
+  jalan([[14, -21], [11, -8], [13, 6], [18, 30], [24, 54]], 2.6);
+  jalan([[-16, -23], [-20, -38], [-14, -52]], 2.2);
+  // lapangan festival: rumput jenuh berjalur pangkas + apron tanah krem tengah
+  g.save(); g.beginPath(); g.ellipse(X(0), Z(-4), 25 * S, 19 * S, 0, 0, 7); g.clip();
+  for (let i = 0; i < 18; i++) { g.fillStyle = i % 2 ? '#71863f' : '#7f9448';
+    g.fillRect(X(-26 + i * 3), Z(-26), 3 * S, 42 * S); }
+  g.restore();
+  g.beginPath(); g.ellipse(X(0), Z(-1), 13.5 * S, 10.5 * S, 0, 0, 7);
+  g.fillStyle = '#e8ca92'; g.fill();
+  g.strokeStyle = 'rgba(120,90,50,0.65)'; g.lineWidth = 6; g.stroke();
+  g.save(); g.beginPath(); g.ellipse(X(0), Z(-1), 13.5 * S, 10.5 * S, 0, 0, 7); g.clip();
+  // jaluran tanah, jejak roda, noda
+  for (let i = 0; i < 260; i++) {
+    const x = (rnd(i * 3) - 0.5) * 27, z = -1 + (rnd(i * 7) - 0.5) * 21;
+    g.fillStyle = i % 3 ? 'rgba(160,120,66,0.20)' : 'rgba(240,214,160,0.25)';
+    g.beginPath(); g.ellipse(X(x), Z(z), (0.4 + rnd(i) * 1.6) * S, (0.14 + rnd(i * 5) * 0.4) * S, rnd(i * 9) * 3, 0, 7); g.fill();
+  }
+  g.strokeStyle = 'rgba(130,98,56,0.5)'; g.lineWidth = 0.16 * S;
+  for (const o of [-0.55, 0.55]) { g.beginPath(); g.moveTo(X(12), Z(7 + o));
+    g.bezierCurveTo(X(6), Z(4 + o), X(3), Z(1 + o), X(1.2), Z(-0.5 + o)); g.stroke(); }
+  for (let i = 0; i < 700; i++) { // kerikil/rumput kering dekat
+    const x = (rnd(i * 13) - 0.5) * 28, z = -1 + (rnd(i * 17) - 0.5) * 22;
+    g.fillStyle = i % 4 ? 'rgba(120,90,50,0.5)' : 'rgba(105,125,60,0.7)';
+    g.fillRect(X(x), Z(z), 3 + rnd(i) * 6, 2.5); }
+  g.restore();
+  // garis kapur: lingkaran balon, sumbu kain, kotak penonton
+  g.strokeStyle = 'rgba(252,246,226,0.95)'; g.lineWidth = 0.17 * S;
+  g.beginPath(); g.ellipse(X(0), Z(0), 3.6 * S, 3.6 * S, 0, 0, 7); g.stroke();
+  g.lineWidth = 0.11 * S; g.beginPath(); g.moveTo(X(1.6), Z(2.2)); g.lineTo(X(-3.4), Z(-6.2)); g.stroke();
+  g.strokeRect(X(-8.5), Z(-7.6), 17 * S, 3.2 * S);
+});
+const Tenda: React.FC<{p: V3; ry?: number; c?: string}> = ({p, ry = 0, c = '#b91408'}) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    <Cyl p={[0, 1.05, 0]} rt={1.55} h={2.1} c="#f0e0c0" seg={14} />
+    <mesh position={[0, 2.85, 0]} castShadow receiveShadow><coneGeometry args={[1.95, 1.6, 14]} /><M c={c} flat /></mesh>
+    <mesh position={[0, 2.12, 0]}><torusGeometry args={[1.86, 0.045, 6, 28]} /><M c={INK} /></mesh>
+    <Cyl p={[0, 3.85, 0]} rt={0.025} h={0.6} c="#39424c" seg={8} />
+    <Box p={[0.28, 4.02, 0]} s={[0.56, 0.30, 0.03]} c="#f2b01e" />
+    <Box p={[0, 0.95, 1.52]} s={[0.86, 1.9, 0.08]} c="#3a2c22" />
+    {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * 6.28;
+      return <Rod key={i} a={[Math.cos(a) * 1.8, 2.1, Math.sin(a) * 1.8]} b={[Math.cos(a) * 2.5, 0.02, Math.sin(a) * 2.5]} r={0.014} c="#4a3a28" />; })}
+  </group>);
+const Truk: React.FC<{p: V3; ry?: number}> = ({p, ry = 0}) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    <Box p={[-0.7, 1.45, 0]} s={[3.4, 1.9, 1.7]} c="#e8ddc4" />
+    <Box p={[-0.7, 2.44, 0]} s={[3.5, 0.10, 1.8]} c={INK} />
+    <Box p={[-0.7, 1.62, 0.87]} s={[3.0, 0.62, 0.04]} c="#b91408" />
+    <Box p={[1.75, 1.05, 0]} s={[1.35, 1.35, 1.6]} c="#2e5a74" />
+    <Box p={[2.28, 1.38, 0]} s={[0.34, 0.62, 1.35]} c="#9fc2e0" r={[0, 0, -0.18]} />
+    <Box p={[1.75, 0.42, 0]} s={[1.45, 0.22, 1.7]} c={INK} />
+    {[-1.7, 0.2, 1.85].map((x) => [0.82, -0.82].map((z) => <group key={x + ',' + z}>
+      <Cyl p={[x, 0.42, z]} rt={0.42} h={0.18} c="#22282f" r={[Math.PI / 2, 0, 0]} seg={18} />
+      <Cyl p={[x, 0.42, z * 1.06]} rt={0.18} h={0.20} c="#aab4be" r={[Math.PI / 2, 0, 0]} seg={12} />
+    </group>))}
+    {/* tabung gas cadangan di bak terbuka belakang */}
+    {[-0.5, 0, 0.5].map((z) => <Cyl key={z} p={[-2.75, 0.75, z]} rt={0.17} h={1.1} c="#7d8a96" r={[0, 0, Math.PI / 2]} seg={12} />)}
+  </group>);
+const MiniRumah: React.FC<{p: V3; ry: number; i: number}> = ({p, ry, i}) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    <Box p={[0, 1.5, 0]} s={[4.2, 3.0, 3.2]} c={['#e6cf9f', '#dcc39a', '#ecd9b4', '#d8b98c'][i % 4]} />
+    {[1, -1].map((s) => <Box key={s} p={[0, 3.55, s * 0.85]} s={[4.9, 0.12, 2.1]} c={['#8a4a34', '#6e564a', '#96523a'][i % 3]} r={[s * 0.62, 0, 0]} />)}
+    <Box p={[0, 4.15, 0]} s={[4.95, 0.14, 0.2]} c={INK} />
+    <Box p={[-1, 1.0, 1.63]} s={[0.8, 2.0, 0.08]} c="#4c3524" />
+    <Box p={[1, 1.7, 1.63]} s={[0.8, 0.9, 0.08]} c="#23405c" />
+  </group>);
+const Peti: React.FC<{p: V3; ry?: number}> = ({p, ry = 0}) => (
+  <group position={p} rotation={[0, ry, 0]}>
+    <Box p={[0, 0.30, 0]} s={[0.95, 0.60, 0.70]} map={kayuTex()} />
+    <Box p={[0.12, 0.83, 0.05]} s={[0.74, 0.46, 0.58]} map={kayuTex()} r={[0, 0.3, 0]} />
+    <Cyl p={[-0.72, 0.42, 0.2]} rt={0.17} h={0.84} c="#7d8a96" seg={14} />
+    <Cyl p={[-0.72, 0.90, 0.2]} rt={0.05} h={0.12} c="#39424c" seg={8} />
+  </group>);
+// umbul-umbul festival di tiang, berkibar
+const Umbul: React.FC<{a: V3; b: V3; t: number}> = ({a, b, t}) => {
+  const pts: V3[] = Array.from({length: 17}, (_, i) => {
+    const u = i / 16, p = l3(a, b, u); return [p[0], p[1] - Math.sin(u * Math.PI) * 0.55, p[2]]; });
+  const warna = ['#b91408', '#f2b01e', '#2f7f78', '#2e5a9e', '#e86a1e'];
+  return <group>
+    {[a, b].map((p, i) => <Cyl key={i} p={[p[0], p[1] / 2, p[2]]} rt={0.035} rb={0.05} h={p[1]} c="#39424c" seg={8} />)}
+    {pts.slice(0, -1).map((p, i) => <Rod key={'r' + i} a={p} b={pts[i + 1]} r={0.012} c="#2c2620" />)}
+    {pts.slice(1, -1).map((p, i) => (
+      <mesh key={i} position={[p[0], p[1] - 0.20, p[2]]}
+        rotation={[Math.sin(t * 5 + i * 1.3) * 0.35, Math.sin(t * 3.4 + i) * 0.5, Math.sin(t * 6 + i * 2) * 0.16]} castShadow>
+        <shapeGeometry args={[(() => { const sh = new THREE.Shape(); sh.moveTo(-0.17, 0.20); sh.lineTo(0.17, 0.20); sh.lineTo(0, -0.22); sh.closePath(); return sh; })()]} />
+        <M c={warna[i % 5]} side={THREE.DoubleSide} /></mesh>))}
+  </group>;
+};
+const Lapangan: React.FC<{t: number; angin?: number}> = ({t, angin = 1}) => <group>
+  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -12]} receiveShadow>
+    <planeGeometry args={[180, 130]} /><meshStandardMaterial map={tanahTex()} roughness={1} /></mesh>
+  {/* deret bangunan skala nyata: 3 tipe + menara air */}
+  <House p={[-8.5, 0, -16]} ry={0.20} w={5.2} hh={3.6} />
+  <House p={[8.8, 0, -17]} ry={-0.16} w={4.6} hh={3.2} wall="#e2c491" />
+  <House p={[0.4, 0, -20.5]} ry={0.04} w={6.2} hh={3.8} />
+  <House p={[-17.5, 0, -19]} ry={0.42} w={4.4} hh={3.3} wall="#d9bd8a" />
+  <House p={[18, 0, -20]} ry={-0.36} w={4.8} hh={3.5} />
+  <group position={[-24, 0, -26]}>
+    {[1, -1].map((sx) => [1, -1].map((sz) => <Rod key={sx + ',' + sz} a={[sx * 1.6, 0, sz * 1.6]} b={[sx * 1.1, 7.4, sz * 1.1]} r={0.09} c="#5a4a38" />))}
+    <Cyl p={[0, 8.8, 0]} rt={2.1} h={2.9} c="#9a6a44" map={kayuTex()} seg={16} />
+    <mesh position={[0, 10.9, 0]} castShadow><coneGeometry args={[2.5, 1.4, 16]} /><M c="#6e564a" flat /></mesh>
+  </group>
+  {/* desa jauh untuk aerial/ketinggian */}
+  {Array.from({length: 26}).map((_, i) => {
+    const x = -52 + (i % 9) * 12 + rnd(i) * 5, z = -34 - Math.floor(i / 9) * 9 - rnd(i * 3) * 4;
+    return <MiniRumah key={i} p={[x, 0, z]} ry={(rnd(i * 7) - 0.5) * 0.9} i={i} />; })}
+  {Array.from({length: 22}).map((_, i) => (
+    <Tree key={'j' + i} p={[-58 + rnd(i * 11) * 116, 0, -30 - rnd(i * 13) * 26]} s={1.1 + rnd(i) * 0.7} />))}
+  <Tree p={[-6.2, 0, -11]} s={1.35} /><Tree p={[11.5, 0, -11.5]} s={1.25} />
+  <Tree p={[-13, 0, -8.5]} s={1.15} /><Tree p={[4.6, 0, -14]} s={1.05} />
+  <Tree p={[-19, 0, -4]} s={1.4} /><Tree p={[20, 0, -6]} s={1.3} />
+  {/* festival: tenda, truk, peti, bendera, pagar, umbul-umbul */}
+  <Tenda p={[-10.5, 0, -5.5]} ry={0.4} />
+  <Tenda p={[12.5, 0, -7.5]} ry={-0.3} c="#2f7f78" />
+  <Tenda p={[-15.5, 0, 1.5]} ry={0.9} c="#2e5a9e" />
+  <Truk p={[11.5, 0, -1.5]} ry={-0.55} />
+  <Peti p={[-4.6, 0, 2.6]} ry={0.4} /><Peti p={[6.4, 0, -4.6]} ry={-0.3} />
+  <Bendera p={[-5.2, 0, -4.2]} t={t} angin={angin} />
+  <Bendera p={[5.8, 0, -5.0]} t={t} c="#2f7f78" angin={angin} />
+  <Pagar a={[-8.5, 0, -4.6]} b={[-2.4, 0, -5.6]} />
+  <Pagar a={[2.8, 0, -5.6]} b={[8.8, 0, -4.6]} />
+  <Pagar a={[-8.5, 0, -4.6]} b={[-9.5, 0, 2.5]} />
+  <Umbul a={[-8.5, 4.4, -4.6]} b={[-2.4, 4.4, -5.6]} t={t} />
+  <Umbul a={[2.8, 4.4, -5.6]} b={[8.8, 4.4, -4.6]} t={t + 2} />
+  {/* awan bervariasi, yang dekat lewat saat di ketinggian */}
+  <Cloud p={[-24, 18, -60]} s={2.4} /><Cloud p={[19, 21, -66]} s={2.8} />
+  <Cloud p={[-3, 27, -80]} s={3.2} /><Cloud p={[36, 15, -42]} s={1.8} />
+  <Cloud p={[-38, 14, -38]} s={1.6} /><Cloud p={[8, 24, -55]} s={2.0} />
+  <Cloud p={[-14 + ((t * 0.55) % 34), 11.5, -26]} s={1.15} />
+  <Cloud p={[20 - ((t * 0.4) % 38), 15, -34]} s={1.35} />
 </group>;
 const CROWD_WHO = ['woman', 'youngman', 'teacher', 'shopper', 'kid', 'youngwoman', 'oldman', 'shopper2', 'grandma', 'baker'] as const;
-function kerumunan(t: number, act: 'idle' | 'cheer' | 'wave' = 'idle'): PersonP[] {
+// kerumunan berlapis: depan besar di sisi, tengah di pagar, belakang; semua hidup
+function kerumunan(t: number, heboh = 0): PersonP[] {
   const out: PersonP[] = [];
-  for (let i = 0; i < 14; i++) {
-    const side = i < 7 ? -1 : 1, j = i % 7;
+  const acts = ['wave', 'talk', 'point', 'bounce', 'cheer', 'lookSide'] as const;
+  const push = (i: number, p: V3) => {
+    const act = heboh > 0.5 ? (i % 3 === 0 ? 'wave' : 'cheer') : acts[(i + Math.floor(t / 3.2 + i * 0.37)) % acts.length];
     out.push({who: CROWD_WHO[i % CROWD_WHO.length],
-      p: [side * (2.7 + j * 0.68 + rnd(i) * 0.2), act === 'cheer' ? Math.abs(Math.sin(t * 6 + i * 1.7)) * 0.05 : 0, -5.9 - (j % 2) * 0.55 - rnd(i * 3) * 0.3],
-      act: i % 3 === 0 ? act : 'idle', expr: act === 'idle' ? 'neutral' : 'happy', view: 'front', seed: i * 3.7 + 2});
-  }
+      p: [p[0], p[1] + (act === 'cheer' || act === 'bounce' ? Math.abs(Math.sin(t * 6.4 + i * 1.7)) * (0.05 + heboh * 0.09) : 0), p[2]],
+      act, expr: heboh > 0.5 || i % 3 ? 'happy' : 'surprised', view: 'front', seed: i * 3.7 + 2,
+      gaze: [0, 3.4, 0]});
+  };
+  for (let i = 0; i < 16; i++) { const side = i < 8 ? -1 : 1, j = i % 8;
+    push(i, [side * (2.9 + j * 0.74 + rnd(i) * 0.18), 0, -6.3 - (j % 2) * 0.7 - rnd(i * 3) * 0.35]); }
+  for (let i = 0; i < 8; i++) push(20 + i, [-7.5 + i * 2.05 + rnd(i * 5), 0, -8.6 - (i % 2) * 0.9]);
+  // lapisan depan besar (sisi frame, tidak menutup balon)
+  push(31, [-5.6, 0, 2.2]); push(32, [-6.5, 0, 1.2]); push(33, [6.2, 0, 2.6]);
+  push(34, [7.1, 0, 1.4]); push(35, [-8.8, 0, -1.5]); push(36, [9.2, 0, -3.2]);
   return out;
 }
+
 const Debu: React.FC<{p: V3; k: number}> = ({p, k}) => (k < 0 || k > 1) ? null : <group>
-  {Array.from({length: 16}).map((_, i) => {
-    const a = rnd(i * 7) * Math.PI * 2, r = 0.7 + k * (0.8 + rnd(i) * 0.9);
+  {Array.from({length: 30}).map((_, i) => {
+    const a = rnd(i * 7) * Math.PI * 2, r = 0.7 + k * (1.4 + rnd(i) * 1.6);
     return <mesh key={i} position={[p[0] + Math.cos(a) * r, 0.10 + k * 0.22 * rnd(i * 3), p[2] + Math.sin(a) * r * 0.7]}
       scale={[1, 0.55, 1]} renderOrder={6}>
       <sphereGeometry args={[0.10 + k * 0.14, 10, 8]} />
@@ -590,268 +745,352 @@ const Debu: React.FC<{p: V3; k: number}> = ({p, k}) => (k < 0 || k > 1) ? null :
   })}
 </group>;
 
-// ---------- 20 shot (shot list nomor 4, timing suara nyata) ----------
-type Shot = {cam: V3; look: V3; fov?: number; people: PersonP[]; node?: React.ReactNode; papan?: number; angin?: number};
-const DIR: V3 = [-0.52, 0, -0.86]; // sumbu kain rebah: mulut depan-kanan, mahkota jauh-kiri
-const MULUT_REBAH: V3 = [1.15, 0.72, 1.35];
+// ---------- V2: satu dunia menerus + 14 take (rombak 14 Des 2026) ----------
+// Bukan 20 shot yang saling teleport: keadaan balon/orang/alat adalah fungsi menerus
+// dari waktu; yang berganti hanya take kamera. 13 dissolve 4 frame, kedua take
+// dievaluasi pada t yang sama (dua-duanya bergerak), 0 hard cut. ASL 65,163/14 = 4,65 dtk.
+type Shot = {cam: V3; look: V3; fov?: number; people: PersonP[]; node?: React.ReactNode; angin?: number};
+const DIR: V3 = [-0.82, 0, -0.57];
+const MULUT_REBAH: V3 = [1.25, 0.72, 1.7];
 const mouthOf = (b: V3): V3 => [b[0], b[1] + 2.90, b[2]];
-function balon(b: V3, t: number, o: {inflate?: number; upright?: number; flame?: number; valve?: number;
-  sway?: number; mouth?: V3; taliKatup?: V3; tilt?: number} = {}) {
-  const mouth = o.mouth ?? mouthOf(b);
-  return <group>
-    <Kain mouth={mouth} inflate={o.inflate ?? 1} upright={o.upright ?? 1} dir={DIR}
-      sway={o.sway ?? Math.sin(t * 0.7) * 0.06} valve={o.valve ?? 0} t={t} />
-    {(o.upright ?? 1) > 0.45 && <TaliBeban b={b} mouth={mouth} />}
-    {o.taliKatup && <TaliKatup mouth={mouth} hand={o.taliKatup} sway={o.sway ?? Math.sin(t * 0.7) * 0.06} />}
-    <Keranjang b={b} flame={o.flame ?? 0} t={t} mouth={mouth} tilt={o.tilt ?? 0} />
-  </group>;
+// kurva kunci menerus (halus antar kunci, datar di luar)
+function seg(t: number, ks: [number, number][]): number {
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) if (t <= ks[i][0])
+    return lerp(ks[i - 1][1], ks[i][1], sm((t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0])));
+  return ks[ks.length - 1][1];
 }
-const rakaB = (b: V3, x: Partial<PersonP> = {}): PersonP =>
-  ({who: 'rakaBalon', p: [b[0] + 0.46, b[1] + 0.28, b[2] + 0.10], view: 'front', seed: 3, ...x});
-const pilotB = (b: V3, x: Partial<PersonP> = {}): PersonP =>
-  ({who: 'pilot', p: [b[0] - 0.46, b[1] + 0.28, b[2] + 0.08], view: 'front', seed: 7, ...x});
-const tepiK = (b: V3, x: number): V3 => [b[0] + x, b[1] + 0.99, b[2] + 0.72]; // tangan di bibir keranjang
-// tali penahan kru ke keranjang
-const TaliTahan: React.FC<{b: V3; hands: V3[]}> = ({b, hands}) => <group>
-  {hands.map((h, i) => <Rod key={i} a={h} b={[b[0] + Math.sign(h[0] - b[0]) * 0.62, b[1] + 1.0, b[2] + 0.3]} r={0.018} c="#4a3a28" />)}
-</group>;
+function pts(t: number, ks: [number, V3][]): V3 {
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) if (t <= ks[i][0])
+    return l3(ks[i - 1][1], ks[i][1], sm((t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0])));
+  return ks[ks.length - 1][1];
+}
+const denyut = (t: number, a: number, b: number, r = 0.18) =>
+  sm(cl((t - a) / r)) * (1 - sm(cl((t - b) / r)));
+const TAKES = [0, 3.12, 5.4, 10.7, 13.44, 16.46, 20.4, 24.28, 28.82, 32.94, 39.36, 44.74, 51.54, 57.28, 65.163];
 
-function shotAt(t: number): Shot {
-  let n = SHOTS.findIndex(([a, b]) => t >= a && t < b);
-  if (n < 0) n = t < SHOTS[0][0] ? 0 : 19;
-  const [a, b] = SHOTS[n], k = cl((t - a) / (b - a)), e = eio(k);
-  const S = n + 1;
-  if (S === 1) { // hook: balon penuh +-80% frame, Raka kecil menunjuk keranjang tanpa setir
-    const B: V3 = [-0.3, 0, -0.4];
-    return {cam: l3([2.9, 2.8, 14.6], [2.3, 2.6, 12.6], e), look: [-0.2, 3.55, -0.4], papan: 0,
-      people: [{who: 'rakaBalon', p: [1.25, 0, 1.15], act: 'point', expr: 'surprised', view: 'front', seed: 3,
-          gripPts: {l: [0.78, 1.02, 0.95]}},
-        {who: 'pilot', p: [-1.75, 0, 0.7], act: 'idle', expr: 'proud', view: 'front', seed: 7},
-        ...kerumunan(t)],
-      node: balon(B, t)};
+function balonPos(t: number, hook: boolean): V3 {
+  if (hook) return [0, 0, 0];
+  return [
+    seg(t, [[42.2, 0], [51.54, 0.3], [53.6, 1.7], [57.28, 0.1], [61.5, 0], [65.2, 0]]),
+    seg(t, [[36.5, 0], [39.36, 0.13], [42.2, 0.20], [44.74, 3.5], [46.6, 3.15], [51.54, 2.55],
+      [53.8, 2.6], [56.2, 5.3], [57.28, 5.1], [61.56, 1.7], [62.62, 0], [62.95, 0.07], [63.4, 0]]),
+    seg(t, [[42.2, 0], [51.54, -0.6], [57.28, -1.4], [61.5, -0.2], [65.2, 0]]),
+  ];
+}
+function dunia(t: number, hook: boolean) {
+  const B = balonPos(t, hook);
+  const inflate = hook ? 1 : seg(t, [[5.4, 0.03], [8.08, 0.07], [10.7, 0.52], [13.44, 0.86], [16.46, 0.94],
+    [20.4, 1], [44.74, 1], [46.6, 0.955], [51.54, 0.94], [56, 1], [61.5, 0.98], [65.2, 0.92]]);
+  const upright = hook ? 1 : seg(t, [[10.7, 0], [13.44, 0.60], [16.46, 0.80], [18.6, 0.93], [20.4, 1]]);
+  const mouth = hook ? mouthOf(B)
+    : l3(MULUT_REBAH, mouthOf(B), seg(t, [[10.7, 0], [13.44, 1]]));
+  // api SELALU sesudah roda diputar (jendela putar di bawah mendahului tiap semburan)
+  const flame = hook ? 0 : Math.max(
+    denyut(t, 14.72, 19.9, 0.16) * (0.86 + 0.14 * Math.sin(t * 2.6)),
+    denyut(t, 38.05, 38.75, 0.12), denyut(t, 40.97, 43.05, 0.14),
+    denyut(t, 53.92, 55.35, 0.14), denyut(t, 59.32, 60.25, 0.12));
+  const putar: [number, number, number][] = [[14.0, 14.7, 1.5], [19.9, 20.35, -0.85], [37.65, 38.02, 0.8],
+    [40.15, 40.95, 1.55], [43.05, 43.45, -0.75], [53.2, 53.9, 1.35], [58.95, 59.3, 0.75]];
+  const roda = hook ? 0.4 : putar.reduce((a, [x, y, v]) => a + v * sm(cl((t - x) / (y - x))), 0.4);
+  const tarik = hook ? 0 : seg(t, [[47.0, 0], [47.8, 0.55], [48.7, 1], [50.4, 1], [51.2, 0.15]]);
+  const valve = hook ? 0 : seg(t, [[48.1, 0], [49.3, 1], [50.5, 1], [51.4, 0]]);
+  const sway = Math.sin(t * 0.8) * 0.07 + (hook ? 0 : seg(t, [[16.46, -0.30], [20.4, 0], [51.54, 0.16], [57.28, -0.13], [62.6, 0.08], [65.2, 0]]));
+  const tilt = hook ? 0 : Math.sin(t * 0.9) * 0.012 + seg(t, [[42.2, 0], [42.7, 0.045], [43.6, 0], [62.62, 0.05], [63.4, 0]]);
+  return {B, inflate, upright, mouth, flame, roda, tarik, valve, sway, tilt};
+}
+type Dunia = ReturnType<typeof dunia>;
+// titik kenop roda (tinju mengikuti roda yang sungguhan berputar 86-89 derajat)
+const kenop = (D: Dunia): V3 => { const c = valveAt(D.B);
+  return [c[0] + Math.cos(D.roda) * 0.19, c[1] + Math.sin(D.roda) * 0.176, c[2] + Math.sin(D.roda) * 0.070 + 0.05]; };
+const tepiK = (b: V3, x: number): V3 => [b[0] + x, b[1] + 0.99, b[2] + 0.72];
+const taliHand = (D: Dunia): V3 => [D.B[0] + 0.30, D.B[1] + 1.58 - D.tarik * 0.43, D.B[2] + 0.78];
+const kipasP = (t: number): V3 => pts(t, [[13.5, [1.95, 0, 2.65]], [15.4, [5.1, 0, 1.9]]]);
+const kipasRy = (t: number) => seg(t, [[13.5, 2.62], [15.4, 1.2]]);
+
+// neraca raksasa dalam dunia: kubus kaca 3D berpartikel, balok bergerak + berosilasi
+const labelTex = (atas: string, bawah: string, c: string) => makeTex('label' + atas + bawah, 512, 320, (g) => {
+  g.fillStyle = '#f7ecd2'; g.beginPath(); g.roundRect(6, 6, 500, 308, 26); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 12; g.beginPath(); g.roundRect(10, 10, 492, 300, 22); g.stroke();
+  g.textAlign = 'center'; g.fillStyle = c;
+  g.font = '900 96px "Archivo Black", sans-serif'; g.fillText(atas, 256, 128);
+  g.fillStyle = INK; g.font = '900 72px "Archivo Black", sans-serif'; g.fillText(bawah, 256, 244);
+});
+const KubusUdara: React.FC<{p: V3; panas: boolean; t: number; jatuh: number}> = ({p, panas, t, jatuh}) => {
+  const s = 1.18, h = s / 2;
+  const pantul = jatuh > 0 && jatuh < 1 ? Math.abs(Math.sin(jatuh * Math.PI * 2.2)) * 0.10 * (1 - jatuh) : 0;
+  return <group position={[p[0], p[1] + (1 - sm(cl(jatuh * 1.6))) * 1.5 + pantul, p[2]]}>
+    <mesh castShadow><boxGeometry args={[s, s, s]} />
+      <meshStandardMaterial color={panas ? '#e05a10' : '#3d6ea8'} transparent opacity={0.34} roughness={0.25} /></mesh>
+    {[1, -1].map((sx) => [1, -1].map((sy) => <group key={sx + ',' + sy}>
+      <Rod a={[sx * h, sy * h, -h]} b={[sx * h, sy * h, h]} r={0.026} c={INK} />
+      <Rod a={[sx * h, -h, sy * h]} b={[sx * h, h, sy * h]} r={0.026} c={INK} />
+      <Rod a={[-h, sx * h, sy * h]} b={[h, sx * h, sy * h]} r={0.026} c={INK} />
+    </group>))}
+    {Array.from({length: panas ? 13 : 27}).map((_, i) => {
+      const v = panas ? 0.55 : 0.13, u = (a: number) => (((rnd(i * 7 + a) + t * v * (0.6 + rnd(i + a))) % 1) - 0.5) * 0.92;
+      return <mesh key={i} position={[u(1), u(2), u(3) * 0.8]}>
+        <sphereGeometry args={[panas ? 0.055 : 0.046, 10, 8]} />
+        <meshBasicMaterial color={panas ? (i % 3 ? '#ffb02e' : '#ff6a12') : '#cfe4f7'} /></mesh>; })}
+    <mesh position={[0, -0.06, h + 0.03]}><planeGeometry args={[1.02, 0.64]} />
+      <meshStandardMaterial map={panas ? labelTex('±22,5 kg', '28 m³ PANAS', '#b9180d') : labelTex('±34 kg', '28 m³ BIASA', '#2e4a74')} roughness={0.85} /></mesh>
+  </group>;
+};
+const Neraca: React.FC<{t: number; hook: boolean}> = ({t, hook}) => {
+  const adaPanas = !hook && t > 25.0, adaBiasa = !hook && t > 29.5;
+  const osil = (a: number, amp: number) => t > a ? Math.sin((t - a) * 7.5) * amp * Math.exp(-(t - a) * 1.5) : 0;
+  const tilt = hook ? 0 : seg(t, [[25.6, 0], [26.3, 0.075], [30.1, 0.075], [30.9, -0.145], [65, -0.145]])
+    + osil(26.0, 0.05) + osil(30.3, 0.07);
+  const pan = (sx: number, isi: React.ReactNode) => (
+    <group position={[sx * 1.78, 0, 0]} rotation={[0, 0, -tilt]}>
+      {[-0.55, 0, 0.55].map((x) => <Rod key={x} a={[0, 0, 0]} b={[x, -0.92, x === 0 ? 0.5 : 0]} r={0.016} c="#39424c" />)}
+      <Cyl p={[0, -0.98, 0]} rt={0.78} rb={0.55} h={0.12} c="#8a6a34" seg={20} />
+      <mesh position={[0, -0.92, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.78, 0.035, 6, 26]} /><M c={INK} /></mesh>
+      {isi}
+    </group>);
+  return <group position={[4.9, 0, -3.1]} rotation={[0, -0.16, 0]}>
+    <Box p={[0, 0.14, 0]} s={[1.5, 0.28, 1.1]} c="#6b5a44" />
+    <Cyl p={[0, 1.55, 0]} rt={0.11} rb={0.17} h={2.9} c="#39424c" seg={14} />
+    <Box p={[0, 0.55, 0.42]} s={[0.72, 0.5, 0.08]} c={INK} />
+    <mesh position={[0, 0.55, 0.47]}><planeGeometry args={[0.64, 0.42]} />
+      <meshStandardMaterial map={labelTex('SATU', 'CONTOH', '#22365e')} roughness={0.85} /></mesh>
+    <group position={[0, 3.02, 0]} rotation={[0, 0, tilt]}>
+      <Box p={[0, 0, 0]} s={[3.9, 0.13, 0.13]} map={kayuTex()} />
+      <Box p={[0, 0.09, 0]} s={[3.9, 0.045, 0.15]} c={INK} />
+      <mesh castShadow><sphereGeometry args={[0.17, 16, 12]} /><M c="#c9a23a" /></mesh>
+      <Rod a={[0, 0, 0]} b={[0, -0.62, 0]} r={0.022} c="#b91408" />
+      <mesh position={[0, -0.72, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.09, 0.22, 10]} /><M c="#b91408" /></mesh>
+      {pan(-1, adaPanas ? <KubusUdara p={[0, -0.30, 0]} panas t={t} jatuh={cl((t - 25.0) / 0.9)} /> : null)}
+      {pan(1, adaBiasa ? <KubusUdara p={[0, -0.30, 0]} panas={false} t={t} jatuh={cl((t - 29.5) / 0.9)} /> : null)}
+    </group>
+  </group>;
+};
+const Tangga: React.FC<{t: number; B: V3}> = ({t, B}) => {
+  const geser = seg(t, [[38.2, 0], [39.2, 1]]);
+  const x0 = lerp(B[0] + 1.28, 3.1, geser), z0 = lerp(B[2] + 0.72, 1.6, geser);
+  const x1 = lerp(B[0] + 0.80, 3.1, geser), y1 = lerp(B[1] + 1.02, 1.5, geser), z1 = lerp(B[2] + 0.58, 1.6, geser);
+  return <group>
+    {[-0.24, 0.24].map((o) => <Rod key={o} a={[x0 + o, 0.02, z0]} b={[x1 + o, y1, z1]} r={0.032} c="#7a5230" />)}
+    {[0.14, 0.32, 0.5, 0.68, 0.86].map((u) => (
+      <Rod key={u} a={[lerp(x0, x1, u) - 0.24, lerp(0.02, y1, u), lerp(z0, z1, u)]}
+        b={[lerp(x0, x1, u) + 0.24, lerp(0.02, y1, u), lerp(z0, z1, u)]} r={0.026} c="#9a6f42" />))}
+  </group>;
+};
+// aliran udara kipas: garis debu bergerak masuk mulut
+const Aliran: React.FC<{t: number; mouth: V3}> = ({t, mouth}) => {
+  const k = denyut(t, 8.35, 12.7, 0.3); if (k <= 0.02) return null;
+  const f = kipasP(t), a: V3 = [f[0] - 0.3, 0.85, f[2] - 0.45];
+  return <group>{Array.from({length: 42}).map((_, i) => {
+    const u = (t * (0.85 + rnd(i) * 0.6) + rnd(i * 3)) % 1;
+    const p = l3(a, mouth, u), r = (1 - u) * 0.52 + 0.06, th = rnd(i * 7) * 6.28 + t * 3;
+    return <mesh key={i} position={[p[0] + Math.cos(th) * r * rnd(i * 5), p[1] + Math.sin(th) * r * 0.8, p[2] + Math.sin(th + 1) * r * 0.5]}
+      scale={[2.6, 0.6, 0.6]} rotation={[0, 0.7, 0]} renderOrder={6}>
+      <sphereGeometry args={[0.035, 8, 6]} />
+      <meshBasicMaterial color="#f3e2bc" transparent opacity={0.75 * k} depthWrite={false} /></mesh>; })}</group>;
+};
+// lapisan angin: garis putih tipis berlawanan arah di dua ketinggian
+const LapisanAngin: React.FC<{t: number}> = ({t}) => {
+  const k = denyut(t, 51.0, 61.6, 0.8); if (k <= 0.02) return null;
+  return <group>{[0, 1].map((lap) => Array.from({length: 16}).map((_, i) => {
+    const arah = lap ? -1 : 1, y = lap ? 8.6 + rnd(i) * 2.2 : 4.6 + rnd(i * 3) * 1.6;
+    const x = ((rnd(i * 7 + lap) * 36 + arah * t * (2.2 + rnd(i))) % 36 + 36) % 36 - 18;
+    return <mesh key={lap + '-' + i} position={[x, y, -3 - rnd(i * 11) * 9]} scale={[7, 0.55, 0.55]} renderOrder={4}>
+      <sphereGeometry args={[0.09, 8, 6]} />
+      <meshBasicMaterial color="#ffffff" transparent opacity={0.5 * k} depthWrite={false} /></mesh>; }))}</group>;
+};
+const TaliTahan: React.FC<{D: Dunia; t: number; hands: V3[]}> = ({D, t, hands}) => {
+  const lepas = cl((t - 42.2) / 0.8);
+  if (t > 44.5 || t < 14.5) return null;
+  return <group>{hands.map((h, i) => {
+    const ikat: V3 = [D.B[0] + Math.sign(h[0] - D.B[0]) * 0.80, D.B[1] + 1.0, D.B[2] + 0.35];
+    const ujung = l3(ikat, [h[0] * 0.72, 0.06, h[2] * 0.8], sm(lepas));
+    const mid: V3 = [(h[0] + ujung[0]) / 2, (h[1] + ujung[1]) / 2 - 0.06 - lepas * 0.3, (h[2] + ujung[2]) / 2];
+    return <group key={i}><Rod a={h} b={mid} r={0.020} c="#4a3a28" /><Rod a={mid} b={ujung} r={0.020} c="#4a3a28" /></group>;
+  })}</group>;
+};
+
+function orang(t: number, hook: boolean, D: Dunia): PersonP[] {
+  const B = D.B, heboh = hook ? 0.3 : Math.max(denyut(t, 20.2, 24.3, 0.6) * 0.75, denyut(t, 42.0, 47, 0.5), denyut(t, 62.4, 66, 0.4) * 0.85);
+  const ker = kerumunan(t, heboh);
+  if (hook) return [
+    {who: 'rakaBalon', p: [1.35, 0, 1.25], act: t < 3.12 ? 'point' : t < 4.2 ? 'think' : 'eureka',
+      expr: t < 4.2 ? 'surprised' : 'grin', view: 'front', seed: 3, pointUp: t >= 4.2,
+      gripPts: t < 3.12 ? {l: [0.86, 1.05, 1.0]} : undefined, gaze: t < 3.12 ? [0, 1.2, 0.4] : 'cam'},
+    {who: 'pilot', p: [-1.8, 0, 0.8], act: 'cross', expr: 'proud', view: 'front', seed: 7},
+    {who: 'kru', p: [-2.8, 0, 1.3], act: 'pull', expr: 'neutral', view: 'front', seed: 5, gripPts: {l: [-2.45, 0.92, 1.05], r: [-2.3, 0.84, 1.15]}},
+    ...ker];
+  // RAKA: mahkota -> lapangan -> neraca -> tangga -> keranjang -> gag
+  let raka: PersonP;
+  const jalanR = pts(t, [[5.4, [-0.2, 0, 2.2]], [8.0, [-4.7, 0, -1.1]], [13.6, [-4.7, 0, -1.1]],
+    [15.2, [-3.9, 0, 1.6]], [17.8, [2.6, 0, 2.3]], [21.5, [2.6, 0, 1.9]], [24.0, [1.85, 0, 0.4]],
+    [32.94, [1.85, 0, 0.4]], [34.6, [1.45, 0, 1.05]]]);
+  if (t < 34.6) {
+    const crown = kainAxis(1, {mouth: D.mouth, inflate: D.inflate, upright: D.upright, dir: DIR});
+    const hand: V3 = [jalanR[0] + 0.38, 0.95 + Math.sin(t * 3) * 0.03, jalanR[2] - 0.08];
+    const diMahkota = t > 7.8 && t < 13.7, diNeraca = t > 23.8;
+    raka = {who: 'rakaBalon', p: jalanR, seed: 3, view: 'front',
+      act: diMahkota ? 'pull' : diNeraca ? (t < 29.5 ? 'present' : 'point') : (t < 8.0 || (t > 13.6 && t < 17.8) || (t > 21.5 && t < 24.0) || t > 32.94) ? 'walk' : 'cheer',
+      expr: diMahkota ? (t < 12.5 ? 'angry' : 'surprised') : diNeraca ? (t < 30.3 ? 'surprised' : 'grin') : t > 17.8 ? 'surprised' : 'neutral',
+      pace: 1.25, gaze: diNeraca ? [4.9, 2.2, -3.1] : diMahkota ? crown : [0, 3.5, 0],
+      gripPts: diMahkota ? {l: hand, r: [hand[0] - 0.12, hand[1] - 0.15, hand[2] + 0.06]}
+        : diNeraca ? {r: [2.45, 1.35 + Math.sin(t * 1.4) * 0.12, -0.2]} : undefined};
+  } else if (t < 38.1) { // memanjat tangga sungguhan: kaki naik bertahap, tangan di rel lalu bibir
+    const u = cl((t - 34.6) / 2.6), langkah = sm(u) + Math.sin(u * Math.PI * 5) * 0.018;
+    const p = t < 37.2 ? l3([1.45, 0, 1.05], [0.98, 0.72, 0.70], langkah)
+      : l3([0.98, 0.72, 0.70], [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12], sm(cl((t - 37.2) / 0.9)));
+    raka = {who: 'rakaBalon', p, act: 'pull', expr: t < 37.2 ? 'angry' : 'grin', view: 'front', seed: 3,
+      gripPts: {l: [p[0] - 0.30, p[1] + 1.12, p[2] - 0.08], r: tepiK(B, 0.72)}, gaze: [0, 2.6, 0]};
+  } else if (t < 62.7) {
+    const diRoda = t > 39.7 && t < 42.6, diTali = t > 46.5 && t < 51.6;
+    raka = {who: 'rakaBalon', p: [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12], seed: 3, view: 'front',
+      act: diRoda || diTali ? 'pull' : t > 54.5 && t < 57.3 ? 'point' : t > 42.6 && t < 44.8 ? 'cheer' : 'talk',
+      expr: t < 40.15 ? 'worried' : t < 42.2 ? 'surprised' : t < 44.8 ? 'shock' : diTali ? 'worried' : t > 59 ? 'happy' : 'grin',
+      gaze: diRoda ? valveAt(B) : diTali ? [B[0], B[1] + 7, B[2]] : [B[0] + 7, B[1] + 1.2, B[2]],
+      gripPts: diRoda ? {l: kenop(D), r: tepiK(B, 0.70)}
+        : diTali ? {l: taliHand(D), r: [taliHand(D)[0] + 0.16, taliHand(D)[1] - 0.10, taliHand(D)[2]]}
+        : {l: tepiK(B, 0.16), r: tepiK(B, 0.70)}};
+  } else { // turun tangga sisi lalu gag besar menghadap kamera
+    const p = pts(t, [[62.7, [B[0] + 0.46, B[1] + 0.28, B[2] + 0.12]], [63.25, [1.05, 0.55, 0.85]], [63.8, [1.5, 0, 1.3]]]);
+    raka = {who: 'rakaBalon', p, seed: 3, view: 'front',
+      act: t < 63.8 ? 'pull' : t < 64.3 ? 'lookSide' : 'shrug',
+      expr: t < 64.3 ? 'surprised' : 'grin', gaze: t < 64.3 ? [0, 1.1, 0.5] : 'cam',
+      gripPts: t < 63.8 ? {l: tepiK(B, 0.72)} : undefined};
   }
-  if (S === 2) { // close-up kepala >=60% lebar frame
-    const B: V3 = [-0.9, 0, -1.6];
-    return {cam: l3([1.02, 1.30, 3.15], [0.95, 1.24, 2.82], e), look: [0.95, 1.12, 1.3],
-      people: [{who: 'rakaBalon', p: [0.95, 0, 1.3], act: k < 0.52 ? 'think' : 'point', pointUp: k >= 0.52,
-        expr: k < 0.52 ? 'surprised' : 'proud', view: 'front', seed: 3, lf: Math.max(0, (k - 0.52) * 70)}],
-      node: balon(B, t)};
+  // PILOT: mengarahkan -> naik keranjang -> roda/arahtangan
+  const pilot: PersonP = t < 12.2
+    ? {who: 'pilot', p: pts(t, [[5.4, [3.0, 0, -1.4]], [9, [2.6, 0, 0.2]], [12.2, [1.5, 0, 1.1]]]),
+        act: t < 8.2 ? 'point' : 'talk', expr: 'proud', view: 'front', seed: 7, gaze: [0, 1.2, 0]}
+    : {who: 'pilot',
+        p: t < 13.2 ? l3([1.5, 0, 1.1], [B[0] - 0.46, B[1] + 0.28, B[2] + 0.10], sm(cl((t - 12.2) / 1.0)))
+          : [B[0] - 0.46, B[1] + 0.28, B[2] + 0.10],
+        seed: 7, view: 'front',
+        act: (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) ? 'pull'
+          : t > 39.3 && t < 40.2 ? 'point' : t > 44.7 && t < 46.6 ? 'point' : 'cross',
+        expr: t > 42.2 && t < 44.8 ? 'grin' : t > 46.6 && t < 51.6 ? 'neutral' : 'proud',
+        gaze: t > 39.3 && t < 43 ? valveAt(B) : [B[0], B[1] + 5, B[2]],
+        gripPts: (t > 13.8 && t < 20.5) || (t > 52.8 && t < 55.6) || (t > 58.7 && t < 60.4) || (t > 37.4 && t < 38.9)
+          ? {r: kenop(D), l: tepiK(B, -0.70)} : {l: tepiK(B, -0.70)}};
+  // KRU: kipas/mulut -> tali penahan -> melambai -> menyambut
+  const kruP = pts(t, [[5.4, [2.9, 0, 3.0]], [13.5, [2.9, 0, 3.0]], [15.4, [5.6, 0, 2.4]], [17.5, [3.0, 0, -1.3]],
+    [44, [3.0, 0, -1.3]], [61, [3.4, 0, 0.6]], [62.8, [2.5, 0, -0.9]]]);
+  const kru2P = pts(t, [[5.4, [0.1, 0, 2.7]], [13.5, [0.1, 0, 2.7]], [15.5, [-2.9, 0, 1.4]],
+    [44, [-2.9, 0, 1.4]], [61, [-3.4, 0, 0.8]], [62.8, [-2.4, 0, 1.1]]]);
+  const menahan = t > 15.5 && t < 42.2, menyambut = t > 62.2;
+  const kru: PersonP = {who: 'kru', p: kruP, seed: 5, view: 'front',
+    act: t < 13.5 ? 'push' : t < 17.5 ? 'walk' : menahan || menyambut ? 'pull' : 'wave',
+    expr: menahan ? 'angry' : t > 42.2 ? 'happy' : 'neutral', pace: 1.2,
+    gripPts: t < 13.5 ? {l: [2.45, 0.98, 2.45], r: [2.65, 0.92, 2.75]}
+      : menahan || menyambut ? {l: [kruP[0] - 0.38, 0.92, kruP[2] + 0.15], r: [kruP[0] - 0.22, 0.84, kruP[2] + 0.22]} : undefined};
+  const kru2: PersonP = {who: 'kru2', p: kru2P, seed: 9, view: 'front',
+    act: t < 13.5 ? 'pull' : t < 15.5 ? 'walk' : menahan || menyambut ? 'pull' : 'cheer',
+    expr: menahan ? 'angry' : t > 42.2 ? 'happy' : 'neutral', pace: 1.2,
+    gripPts: t < 13.5 ? {l: [0.55, 0.98, 2.0], r: [0.80, 1.08, 1.8]}
+      : menahan || menyambut ? {l: [kru2P[0] + 0.38, 0.92, kru2P[2] - 0.12], r: [kru2P[0] + 0.22, 0.84, kru2P[2] - 0.05]} : undefined};
+  return [raka, pilot, kru, kru2, ...ker];
+}
+
+// kamera: kunci [t, posisi, lihat, fov]; creep-hold-push ditulis sebagai kunci rapat,
+// gerak besar 0,6-1,3 dtk mendarat di kata; ekstrapolasi kecil supaya dissolve bergerak.
+type Kunci = [number, V3, V3, number?];
+function lacak(t: number, ks: Kunci[]): {cam: V3; look: V3; fov?: number} {
+  const ez = (u: number) => { u = cl(u); return u * u * (3 - 2 * u) * (1 - 0.12 * u) + 0.12 * u * u * u; };
+  if (t < ks[0][0] || t > ks[ks.length - 1][0]) {
+    const awal = t < ks[0][0], a = awal ? ks[1] : ks[ks.length - 2], b = awal ? ks[0] : ks[ks.length - 1];
+    const dt = (t - b[0]) / Math.max(0.2, Math.abs(b[0] - a[0])) * 0.35;
+    const geser = (x: V3, y: V3): V3 => [x[0] + (x[0] - y[0]) * dt, x[1] + (x[1] - y[1]) * dt, x[2] + (x[2] - y[2]) * dt];
+    return {cam: geser(b[1], a[1]), look: geser(b[2], a[2]), fov: b[3]};
   }
-  if (S === 3) { // kain lemas wide, crane turun
-    const walk = l3([-0.6, 0, 0.6], [-2.9, 0, -3.4], sm(k));
-    return {cam: l3([4.4, 6.6, 12.5], [3.4, 3.9, 10.2], e), look: [-0.7, 0.5, -1.2],
-      people: [{who: 'rakaBalon', p: walk, act: 'walk', expr: 'neutral', view: 'side', dir: -1, pace: 1.2, seed: 3},
-        {who: 'kru', p: [1.9, 0, 0.4], act: 'pull', expr: 'neutral', view: 'front', seed: 5, gripPts: {l: [1.45, 0.62, 0.8], r: [1.7, 0.55, 0.9]}},
-        {who: 'kru2', p: [-1.5, 0, -0.6], act: 'pull', expr: 'neutral', view: 'front', seed: 9, gripPts: {l: [-1.75, 0.45, -1.0], r: [-1.3, 0.5, -1.1]}},
-        {who: 'pilot', p: [2.9, 0, -1.2], act: 'point', expr: 'proud', view: 'front', seed: 7},
-        ...kerumunan(t)],
-      node: <group>
-        <Kain mouth={MULUT_REBAH} inflate={0.03} upright={0} dir={DIR} t={t} />
-        <Keranjang b={[2.9, 0, -0.3]} t={t} />
-        <Kipas p={[1.95, 0, 2.5]} ry={2.62} spin={0} t={t} />
-      </group>};
+  for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) {
+    const u = ez((t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]));
+    return {cam: l3(ks[i - 1][1], ks[i][1], u), look: l3(ks[i - 1][2], ks[i][2], u),
+      fov: lerp(ks[i - 1][3] ?? 42, ks[i][3] ?? 42, u)};
   }
-  if (S === 4) { // kipas menyala, kru besar, Raka jauh di mahkota
-    const inf = lerp(0.05, 0.48, sm(k));
-    return {cam: l3([5.6, 2.2, 9.2], [4.8, 2.0, 8.2], e), look: [0.7, 0.85, 0.9],
-      people: [{who: 'kru', p: [3.05, 0, 2.9], act: 'idle', expr: 'angry', view: 'front', seed: 5,
-          gripPts: {l: [2.35, 0.98, 2.35], r: [2.55, 0.92, 2.7]}},
-        {who: 'kru2', p: [0.2, 0, 2.5], act: 'pull', expr: 'neutral', view: 'front', seed: 9,
-          gripPts: {l: [0.55, 0.95, 1.9], r: [0.8, 1.05, 1.75]}},
-        {who: 'rakaBalon', p: [-3.35, 0, -4.6], act: 'pull', expr: 'neutral', view: 'front', seed: 3}],
-      node: <group>
-        <Kain mouth={MULUT_REBAH} inflate={inf} upright={0} dir={DIR} t={t} />
-        <Keranjang b={[3.3, 0, -0.5]} t={t} />
-        <Kipas p={[1.85, 0, 2.45]} ry={2.62} spin={1} t={t} />
-      </group>};
-  }
-  if (S === 5) { // tracking menyusuri kain menggembung ke Raka penahan tali mahkota
-    const inf = lerp(0.48, 0.84, sm(k));
-    const crown = kainAxis(1, {mouth: MULUT_REBAH, inflate: inf, upright: 0, dir: DIR});
-    const raka: V3 = [crown[0] + DIR[0] * 0.85 - 0.85, 0, crown[2] + DIR[2] * 0.85 + 0.55];
-    const hand: V3 = [raka[0] + 0.34, 0.92 + sm(k) * 0.10, raka[2] - 0.1];
-    return {cam: keys3([4.2, 1.9, 7.4], [0.8, 2.3, 5.6], [raka[0] - 1.9, 1.7, raka[2] + 5.6], e),
-      look: keys3([0.6, 0.9, 1.0], [-0.8, 1.0, -1.2], [raka[0] + 0.45, 0.95, raka[2] - 0.2], e),
-      people: [{who: 'rakaBalon', p: raka, act: 'pull', expr: k < 0.7 ? 'angry' : 'surprised', view: 'front', seed: 3,
-          gripPts: {l: hand, r: [hand[0] - 0.10, hand[1] - 0.13, hand[2] + 0.05]}},
-        {who: 'kru', p: [2.75, 0, 2.15], act: 'idle', expr: 'neutral', view: 'front', seed: 5}],
-      node: <group>
-        <Kain mouth={MULUT_REBAH} inflate={inf} upright={0} dir={DIR} t={t} />
-        <Rod a={crown} b={hand} r={0.020} c="#4a3a28" />
-        <Kipas p={[1.85, 0, 2.45]} ry={2.62} spin={1} t={t} />
-        <Keranjang b={[3.3, 0, -0.5]} t={t} />
-      </group>};
-  }
-  if (S === 6) { // pembakar pilot: orang menjauh dari mulut, kipas mati di samping
-    const B: V3 = [0, 0, 0];
-    const up = lerp(0.60, 0.78, sm(k));
-    // mulut dipegang DI ATAS pembakar sejak awal shot (lama: mulut 1,55 menelan pilot di rok kain)
-    const mouth = l3([-0.10, 2.78, -0.06], mouthOf(B), sm(k));
-    const flame = sm(cl((k - 0.22) / 0.12));
-    return {cam: l3([4.8, 2.7, 9.6], [1.2, 2.05, 6.0], e), look: l3([-0.35, 2.25, -0.4], [0, 1.95, 0], e),
-      people: [pilotB(B, {act: 'idle', expr: 'proud', gripPts: {r: valveGrip(B, -1)}, gaze: mouth}),
-        {who: 'rakaBalon', p: [2.35, 0, 1.15], act: 'idle', expr: k < 0.3 ? 'neutral' : 'surprised', view: 'front', seed: 3, gaze: mouth},
-        {who: 'kru', p: [-2.9, 0, 1.4], act: 'pull', expr: 'neutral', view: 'front', seed: 5, gripPts: {l: [-2.55, 0.9, 1.1], r: [-2.4, 0.82, 1.2]}}],
-      node: <group>
-        {balon(B, t, {inflate: 0.87, upright: up, flame, mouth})}
-        <Kipas p={[3.6, 0, -1.6]} ry={0.7} spin={0} t={t} />
-        <TaliTahan b={B} hands={[[-2.5, 0.88, 1.15]]} />
-      </group>};
-  }
-  if (S === 7) { // bukan roket: api di mulut, kain terangkat dari mahkota
-    const B: V3 = [0, 0, 0];
-    const up = lerp(0.78, 0.94, sm(k));
-    return {cam: l3([4.2, 2.2, 9.6], [4.2, 3.6, 12.0], e), look: l3([-0.4, 2.4, -0.4], [-0.1, 3.4, -0.2], e),
-      people: [pilotB(B, {act: 'idle', expr: 'proud', gripPts: {r: valveGrip(B, -1)}, gaze: mouthOf(B)}),
-        {who: 'rakaBalon', p: [2.15, 0, 1.25], act: 'idle', expr: 'surprised', view: 'front', seed: 3, gaze: [0, 5, 0]},
-        {who: 'kru', p: [-2.9, 0, 1.4], act: 'pull', expr: 'angry', view: 'front', seed: 5, gripPts: {l: [-2.55, 0.9, 1.1], r: [-2.4, 0.82, 1.2]}},
-        {who: 'kru2', p: [2.2, 0, -1.9], act: 'pull', expr: 'neutral', view: 'front', seed: 9, gripPts: {l: [1.9, 0.9, -1.5], r: [2.0, 0.82, -1.4]}}],
-      node: <group>
-        {balon(B, t, {inflate: lerp(0.87, 1, sm(k)), upright: up, flame: k < 0.86 ? 1 : 1 - sm((k - 0.86) / 0.14),
-          sway: Math.sin(k * Math.PI) * -0.35})}
-        <Kipas p={[3.6, 0, -1.6]} ry={0.7} spin={0} t={t} />
-        <TaliTahan b={B} hands={[[-2.5, 0.88, 1.15], [1.95, 0.88, -1.45]]} />
-      </group>};
-  }
-  if (S === 8) { // berdiri penuh, pull-back ungkap skala + kerumunan + bayangan raksasa
-    const B: V3 = [0, 0, 0];
-    const up = lerp(0.94, 1, sm(cl(k / 0.35)));
-    return {cam: l3([3.2, 2.8, 10.2], [4.2, 4.0, 17.2], e), look: [0, 3.5, -0.3],
-      people: [pilotB(B, {act: 'idle', expr: 'proud', gripPts: {l: tepiK(B, -0.62)}}),
-        {who: 'rakaBalon', p: [2.5, 0, 1.8], act: 'cheer', expr: 'grin', view: 'front', seed: 3, gaze: [0, 6, 0]},
-        {who: 'kru', p: [-2.9, 0, 1.4], act: 'pull', expr: 'angry', view: 'front', seed: 5, gripPts: {l: [-2.55, 0.9, 1.1], r: [-2.4, 0.82, 1.2]}},
-        {who: 'kru2', p: [2.2, 0, -1.9], act: 'pull', expr: 'neutral', view: 'front', seed: 9, gripPts: {l: [1.9, 0.9, -1.5], r: [2.0, 0.82, -1.4]}},
-        ...kerumunan(t, 'cheer')],
-      node: <group>{balon(B, t, {upright: up, sway: Math.sin(t * 0.9) * 0.10 * (1 - k * 0.5)})}
-        <TaliTahan b={B} hands={[[-2.5, 0.88, 1.15], [1.95, 0.88, -1.45]]} /></group>};
-  }
-  if (S === 9 || S === 10) { // papan angka dalam dunia
-    const B: V3 = [-0.6, 0, -0.6];
-    const st = S === 9 ? (k < 0.30 ? 0 : 1) : (k < 0.35 ? 2 : 3);
-    const tunjuk: V3 = S === 9 ? [2.62, 1.28, -2.28] : [3.55, 1.18, -2.42];
-    return {cam: S === 9 ? l3([4.6, 2.4, 6.4], [2.75, 1.72, 4.4], e) : l3([2.75, 1.72, 4.4], [3.05, 1.68, 4.1], e),
-      look: [2.82, 1.36, -2.5], papan: st,
-      people: [{who: 'rakaBalon', p: [2.02, 0, -1.30], act: 'point', expr: S === 9 ? 'surprised' : 'proud',
-          view: 'front', seed: 3, gripPts: {r: [2.32, 1.16, -1.85]}, gaze: tunjuk},
-        pilotB(B, {act: 'idle', expr: 'proud'})],
-      node: balon(B, t)};
-  }
-  if (S === 11) { // pull-back papan -> kain raksasa -> Raka naik keranjang, tali menegang
-    const B: V3 = [0, sm(cl((k - 0.78) / 0.22)) * 0.14, 0];
-    const naik = sm(cl((k - 0.45) / 0.35));
-    const rakaP = k < 0.45 ? l3([1.95, 0, -1.55], [1.15, 0, 0.75], sm(cl(k / 0.45)))
-      : l3([1.15, 0, 0.75], [0.36, 0.12, 0.05], naik);
-    rakaP[1] += Math.sin(naik * Math.PI) * 0.55;
-    return {cam: keys3([3.9, 1.6, 2.4], [4.4, 3.6, 13.6], [3.2, 2.0, 7.4], e),
-      look: keys3([3.18, 1.38, -2.6], [0.2, 3.3, -0.3], [0.1, 1.25, 0], e), papan: 3,
-      people: [{who: 'rakaBalon', p: rakaP, act: k < 0.45 ? 'walk' : 'idle', expr: k < 0.8 ? 'surprised' : 'grin',
-          view: k < 0.45 ? 'side' : 'front', dir: -1, pace: 1.15, seed: 3,
-          gripPts: k >= 0.45 ? {l: tepiK(B, 0.30), r: tepiK(B, 0.66)} : undefined},
-        pilotB(B, {act: 'idle', expr: 'proud', gripPts: {r: [0.05, B[1] + 1.05, 0.55]}}),
-        {who: 'kru', p: [-2.9, 0, 1.4], act: 'pull', expr: 'angry', view: 'front', seed: 5, gripPts: {l: [-2.55, 0.9, 1.1], r: [-2.4, 0.82, 1.2]}},
-        {who: 'kru2', p: [2.4, 0, -1.7], act: 'pull', expr: 'angry', view: 'front', seed: 9, gripPts: {l: [2.1, 0.9, -1.3], r: [2.2, 0.82, -1.2]}},
-        ...kerumunan(t)],
-      node: <group>{balon(B, t, {flame: k > 0.62 && k < 0.80 ? sm(cl((k - 0.62) / 0.08)) * (1 - sm(cl((k - 0.74) / 0.06))) : 0})}
-        <TaliTahan b={B} hands={[[-2.5, 0.88, 1.15], [2.15, 0.88, -1.25]]} /></group>};
-  }
-  if (S === 12) { // ECU tangan Raka pada katup, api sebentar
-    const B: V3 = [0, 0.14, 0];
-    const flame = sm(cl((k - 0.34) / 0.10)) * (1 - sm(cl((k - 0.78) / 0.10)));
-    return {cam: l3([0.95, 1.95, 5.0], [0.65, 1.88, 4.35], e), look: [0.02, 1.80, 0.1], fov: 46, papan: 3,
-      people: [rakaB(B, {act: 'idle', expr: k < 0.34 ? 'worried' : 'surprised', gripPts: {l: valveGrip(B, 1)}, gaze: valveAt(B)}),
-        pilotB(B, {act: k < 0.34 ? 'point' : 'idle', expr: 'proud', gripPts: {l: tepiK(B, -0.62)}, gaze: valveAt(B)})],
-      node: balon(B, t, {flame})};
-  }
-  if (S === 13) { // lepas tanah: CU kepala -> pull-back menunduk, kerumunan menyusut
-    const lift = sm(cl((k - 0.10) / 0.90)) * 3.6;
-    const B: V3 = [0, 0.14 + lift, 0];
-    return {cam: l3([0.75, 1.85, 3.1], [5.6, 8.6, 11.5], eio(cl((k - 0.08) / 0.92))),
-      look: l3([0.30, 1.62, 0.1], [0, 2.6, -0.8], e), papan: 3,
-      people: [rakaB(B, {act: 'idle', expr: k < 0.35 ? 'shock' : 'grin', gripPts: {l: tepiK(B, 0.18), r: tepiK(B, 0.66)}}),
-        pilotB(B, {act: 'idle', expr: 'proud', gripPts: {l: tepiK(B, -0.62), r: valveAt(B)}}),
-        {who: 'kru', p: [-2.9, 0, 1.4], act: 'wave', expr: 'happy', view: 'front', seed: 5},
-        {who: 'kru2', p: [2.4, 0, -1.7], act: 'wave', expr: 'happy', view: 'front', seed: 9},
-        ...kerumunan(t, 'cheer')],
-      node: <group>{balon(B, t, {flame: k < 0.30 ? 1 - sm(cl((k - 0.16) / 0.14)) : 0})}
-        <Debu p={[0, 0, 0]} k={cl((k - 0.10) / 0.45)} /></group>};
-  }
-  if (S === 14) { // mendingin, orbit kecil sejajar keranjang, api padam
-    const B: V3 = [0.4, lerp(5.2, 4.8, sm(k)), -0.5];
-    const ang = lerp(0.42, -0.38, e);
-    return {cam: [B[0] + Math.sin(ang) * 5.4, B[1] + 1.35, B[2] + Math.cos(ang) * 5.4],
-      look: [B[0], B[1] + 1.05, B[2]], papan: 3,
-      people: [rakaB(B, {act: 'idle', expr: 'happy', gripPts: {l: tepiK(B, 0.18), r: tepiK(B, 0.66)}}),
-        pilotB(B, {act: 'point', expr: 'proud', gripPts: {l: tepiK(B, -0.62)}})],
-      node: balon(B, t)};
-  }
-  if (S === 15) { // ECU tali katup ditarik perlahan, tilt mengikuti tali
-    const B: V3 = [0.4, lerp(4.8, 4.55, sm(k)), -0.5];
-    const pull = sm(cl((k - 0.25) / 0.55));
-    const hand: V3 = [B[0] + 0.31, B[1] + 1.27 - pull * 0.19, B[2] + 0.74];
-    return {cam: keys3([B[0] + 1.0, B[1] + 1.95, B[2] + 5.1], [B[0] + 0.7, B[1] + 1.88, B[2] + 4.45],
-        [B[0] + 2.4, B[1] + 4.6, B[2] + 9.2], e),
-      look: keys3([B[0] + 0.05, B[1] + 1.72, B[2] + 0.1], [B[0] + 0.05, B[1] + 1.68, B[2] + 0.1], [B[0] + 0.2, B[1] + 5.2, B[2]], e), fov: 46, papan: 3,
-      people: [rakaB(B, {act: 'idle', expr: 'worried', gripPts: {l: hand, r: tepiK(B, 0.66)}, gaze: hand}),
-        pilotB(B, {act: 'idle', expr: 'proud', gripPts: {l: tepiK(B, -0.62)}, gaze: hand})],
-      node: balon(B, t, {taliKatup: hand, valve: pull * 0.55})};
-  }
-  if (S === 16) { // katup puncak membuka sedikit, riak panas, menutup lagi
-    const B: V3 = [0.4, lerp(4.55, 4.05, sm(k)), -0.5];
-    const valve = sm(cl(k / 0.30)) * (1 - sm(cl((k - 0.72) / 0.28)));
-    const top: V3 = [B[0], B[1] + 2.90 + H_KAIN, B[2]];
-    const hand: V3 = [B[0] + 0.31, B[1] + 1.08, B[2] + 0.74];
-    return {cam: l3([B[0] + 2.6, top[1] + 1.5, B[2] + 5.0], [B[0] + 2.1, top[1] + 1.25, B[2] + 4.2], e),
-      look: [top[0], top[1] - 0.05, top[2]], papan: 3,
-      people: [rakaB(B, {act: 'idle', expr: 'worried', gripPts: {l: hand}}), pilotB(B, {act: 'idle', expr: 'proud'})],
-      node: <group>{balon(B, t, {valve, taliKatup: hand})}<Riak p={[top[0] + 0.15, top[1] + 0.15, top[2]]} k={valve} t={t} /></group>};
-  }
-  if (S === 17) { // dibawa angin: tracking sejajar, bayangan berjalan di petak
-    const B: V3 = [lerp(-2.4, 1.6, sm(k)), 4.4, -1.5];
-    return {cam: [B[0] + 5.0, 8.2, 14.5], look: [B[0], 6.2, -1.2], papan: 3, angin: 1,
-      people: [rakaB(B, {act: 'idle', expr: 'happy', gripPts: {l: tepiK(B, 0.18), r: tepiK(B, 0.66)}, gaze: [B[0] + 6, B[1] + 1, B[2]]}),
-        pilotB(B, {act: 'idle', expr: 'proud', gripPts: {l: tepiK(B, -0.62)}}), ...kerumunan(t)],
-      node: balon(B, t, {sway: 0.14})};
-  }
-  if (S === 18) { // pilot memilih ketinggian: api sebentar, naik, arah tanah berubah sedikit
-    const naik = sm(cl((k - 0.38) / 0.62));
-    const B: V3 = [lerp(1.2, 2.6, sm(k)), lerp(4.4, 6.6, naik), lerp(-1.5, -3.2, naik)];
-    const flame = sm(cl((k - 0.12) / 0.10)) * (1 - sm(cl((k - 0.42) / 0.10)));
-    return {cam: keys3([B[0] + 2.4, B[1] + 1.6, B[2] + 5.6], [B[0] + 2.0, B[1] + 1.5, B[2] + 4.8],
-        [B[0] + 5.6, B[1] + 2.6, B[2] + 15.0], e),
-      look: keys3([B[0], B[1] + 1.1, B[2]], [B[0], B[1] + 1.2, B[2]], [B[0], B[1] + 2.4, B[2]], e), papan: 3,
-      people: [rakaB(B, {act: k < 0.5 ? 'idle' : 'point', expr: 'surprised', gripPts: {r: tepiK(B, 0.66)}}),
-        pilotB(B, {act: 'idle', expr: 'proud', gripPts: {r: valveGrip(B, -1)}, gaze: mouthOf(B)})],
-      node: balon(B, t, {flame, sway: lerp(0.14, -0.10, naik)})};
-  }
-  if (S === 19) { // kemudinya panas, ketinggian, angin: orbit turun
-    const B: V3 = [lerp(2.2, 0.6, sm(k)), lerp(5.6, 3.2, sm(k)), -1.2];
-    const ang = lerp(-0.55, 0.45, e);
-    return {cam: [B[0] + Math.sin(ang) * 11.5, B[1] + 3.4, B[2] + Math.cos(ang) * 11.5],
-      look: [B[0], B[1] + 3.1, B[2]], papan: 3,
-      people: [rakaB(B, {act: 'idle', expr: 'happy', gripPts: {l: tepiK(B, 0.18), r: tepiK(B, 0.66)}}),
-        pilotB(B, {act: 'idle', expr: 'proud', gripPts: {l: tepiK(B, -0.62)}}), ...kerumunan(t)],
-      node: balon(B, t)};
-  }
-  // 20 mendarat + gag mencari setir
-  const turun = sm(cl(k / 0.42));
-  const B: V3 = [lerp(0.6, 0, turun), lerp(2.6, 0, turun), lerp(-0.8, 0, turun)];
-  const keluar = sm(cl((k - 0.48) / 0.18));
-  const rakaP = l3([B[0] + 0.36, B[1] + 0.12, B[2] + 0.05], [1.35, 0, 1.05], keluar);
-  rakaP[1] += Math.sin(keluar * Math.PI) * 0.5;
-  const gag = k > 0.80;
-  return {cam: keys3([4.6, 5.4, 11.0], [3.2, 2.2, 7.4], [2.6, 1.75, 6.6], e),
-    look: keys3([0.2, 3.4, -0.4], [0.2, 1.4, 0], [0.55, 1.15, 0.3], e), papan: 3,
-    people: [{who: 'rakaBalon', p: rakaP, act: gag ? 'shrug' : keluar > 0.9 ? 'lookSide' : 'idle',
-        expr: gag ? 'grin' : 'surprised', view: 'front', seed: 3,
-        gripPts: keluar < 0.9 ? {l: tepiK(B, 0.30), r: tepiK(B, 0.66)} : undefined,
-        gaze: gag ? 'cam' : [0, 1.0, 0.4]},
-      pilotB(B, {act: 'idle', expr: 'proud', gripPts: {l: tepiK(B, -0.62)}}),
-      {who: 'kru', p: [-2.2, 0, 1.2], act: 'pull', expr: 'neutral', view: 'front', seed: 5, gripPts: {l: [-1.9, 0.9, 0.9], r: [-1.8, 0.82, 1.0]}},
-      {who: 'kru2', p: [2.3, 0, -1.5], act: 'pull', expr: 'neutral', view: 'front', seed: 9, gripPts: {l: [2.0, 0.9, -1.1], r: [2.1, 0.82, -1.0]}},
-      ...kerumunan(t, 'cheer')],
-    node: <group>{balon(B, t, {inflate: lerp(1, 0.93, sm(cl((k - 0.55) / 0.45))), sway: Math.sin(t * 0.8) * 0.12})}
-      {turun > 0.9 && <TaliTahan b={B} hands={[[-1.85, 0.88, 0.95], [2.05, 0.88, -1.05]]} />}
-      <Debu p={[0, 0, 0]} k={cl((k - 0.40) / 0.35)} /></group>};
+  const l = ks[ks.length - 1]; return {cam: l[1], look: l[2], fov: l[3]};
+}
+function kamera(take: number, t: number): {cam: V3; look: V3; fov?: number} {
+  const B = (tt: number) => balonPos(tt, take < 2);
+  const r = (tt: number, x: number, y: number, z: number): V3 => [B(tt)[0] + x, B(tt)[1] + y, B(tt)[2] + z];
+  const K: Kunci[][] = [
+    // 1 hook: ECU keranjang tanpa setir -> creep -> pull-back ungkap raksasa -> push pelan
+    [[0, [1.75, 2.0, 4.7], [0.05, 1.65, 0.2], 46], [0.85, [1.60, 1.92, 4.35], [0.05, 1.62, 0.2], 46],
+     [2.05, [3.6, 3.4, 14.2], [0, 3.8, 0], 40], [3.12, [3.1, 3.1, 12.8], [0.2, 3.6, 0], 40]],
+    // 2 CU Raka
+    [[3.12, [2.6, 1.7, 5.6], [1.3, 1.05, 1.2], 44], [4.15, [1.72, 1.28, 3.15], [1.32, 1.10, 1.25], 46],
+     [4.6, [1.66, 1.26, 3.05], [1.32, 1.10, 1.25], 46], [5.4, [1.15, 1.20, 2.85], [1.34, 1.08, 1.25], 46]],
+    // 3 kain lemas aerial -> crane turun -> punch ke kipas -> track mulut
+    [[5.4, [8.5, 10.5, 16.5], [-0.6, 0.2, -1.5], 38], [7.3, [6.0, 4.6, 11.5], [-0.4, 0.5, -1.0], 40],
+     [7.9, [5.7, 4.2, 11.0], [-0.2, 0.5, -0.6], 40], [8.9, [5.4, 2.0, 8.4], [0.7, 0.85, 0.9], 44],
+     [10.7, [3.2, 1.9, 7.8], [-0.2, 0.9, 0.2], 43]],
+    // 4 tracking kain menggembung ke Raka di tali mahkota
+    [[10.7, [4.8, 2.3, 8.6], [0.2, 1.0, 0.2], 42], [11.9, [1.6, 3.4, 9.2], [-1.2, 1.6, -0.6], 41],
+     [12.6, [-0.4, 2.7, 7.4], [-2.6, 1.3, -0.9], 43], [13.44, [-1.2, 2.0, 5.2], [-4.2, 1.05, -1.1], 45]],
+    // 5 ECU roda pilot (roda +-1/3 lebar) -> api -> tilt naik
+    [[13.44, [3.8, 2.1, 7.2], [0, 1.7, 0], 43], [14.15, [1.18, 1.72, 3.15], [0.02, 1.32, 0.55], 47],
+     [14.95, [1.08, 1.68, 2.98], [0.02, 1.38, 0.5], 47], [15.7, [1.7, 2.3, 4.4], [0, 2.3, 0.1], 45],
+     [16.46, [2.6, 2.9, 6.2], [0, 2.9, 0], 43]],
+    // 6 bukan roket: push mulut+api -> pull-back kain berdiri
+    [[16.46, [4.8, 2.6, 9.0], [0, 3.0, 0], 42], [18.0, [2.5, 3.4, 5.6], [0, 3.1, 0], 45],
+     [18.7, [2.35, 3.45, 5.3], [0, 3.2, 0], 45], [20.4, [5.6, 4.8, 13.2], [0, 3.9, 0], 39]],
+    // 7 skala + kerumunan depan besar -> dolly ke neraca
+    [[20.4, [-6.4, 1.5, 9.0], [0.2, 3.8, -0.3], 41], [22.2, [-4.2, 2.4, 12.6], [0.2, 3.7, -0.3], 39],
+     [23.2, [-1.5, 2.2, 11.5], [1.2, 3.0, -0.8], 40], [24.28, [1.2, 2.1, 7.6], [3.4, 1.9, -2.4], 43]],
+    // 8 kubus panas jatuh ke neraca, partikel renggang cepat
+    [[24.28, [6.4, 2.4, 4.4], [4.4, 1.9, -2.8], 44], [25.7, [4.6, 2.1, 1.6], [3.6, 1.95, -3.0], 46],
+     [26.6, [4.35, 2.05, 1.25], [3.5, 1.95, -3.0], 46], [28.82, [2.2, 2.3, 3.4], [4.4, 2.0, -3.0], 43]],
+    // 9 kubus biasa, balok miring -> pull-back kain raksasa tetap di cerita
+    [[28.82, [3.0, 2.3, 2.6], [5.2, 2.0, -3.0], 44], [30.4, [4.2, 2.2, 1.8], [5.6, 1.9, -3.1], 45],
+     [31.1, [4.6, 2.4, 2.6], [4.8, 2.0, -3.0], 43], [32.94, [7.2, 4.4, 11.5], [1.6, 3.2, -1.2], 39]],
+    // 10 selisih mengalahkan beban: wide -> tangga -> Raka memanjat -> tali menegang
+    [[32.94, [6.0, 4.6, 13.8], [0, 3.8, 0], 39], [34.8, [4.2, 2.2, 8.0], [0.6, 1.3, 0.2], 43],
+     [36.4, [3.0, 1.9, 5.6], [0.8, 1.15, 0.4], 45], [37.8, [2.7, 2.0, 5.2], [0.3, 1.5, 0.2], 45],
+     [39.36, [3.4, 2.4, 7.6], [0, 1.8, 0], 42]],
+    // 11 ECU roda Raka -> api -> punch-out lepas tanah, kerumunan menyusut
+    [[39.36, [2.8, 2.0, 6.0], r(39.36, 0, 1.5, 0), 44], [40.25, [1.12, 1.85, 3.1], r(40.25, 0.02, 1.38, 0.55), 47],
+     [41.3, [1.02, 1.82, 2.95], r(41.3, 0.02, 1.50, 0.45), 47], [42.35, [1.8, 2.4, 4.6], r(42.35, 0.2, 1.5, 0.1), 45],
+     [43.4, [5.2, 4.2, 9.5], r(43.4, 0, 1.8, 0), 41], [44.74, [8.0, 8.6, 15.0], [0.2, 3.4, -0.8], 38]],
+    // 12 mendingin -> ECU tali ditarik 0,43 -> naik ke katup puncak dalam take sama
+    [[44.74, r(44.74, 4.6, 2.0, 7.0), r(44.74, 0, 1.6, 0), 43], [46.2, r(46.2, -3.4, 1.8, 6.4), r(46.2, 0, 1.7, 0), 43],
+     [47.05, r(47.05, 1.35, 1.85, 3.3), r(47.05, 0.22, 1.42, 0.5), 47],
+     [48.55, r(48.55, 1.22, 1.80, 3.1), r(48.55, 0.22, 1.30, 0.5), 47],
+     [49.7, r(49.7, 3.2, 8.9, 6.4), r(49.7, 0, 7.6, 0), 44], [51.54, r(51.54, -2.6, 9.3, 7.0), r(51.54, 0, 7.4, 0), 42]],
+    // 13 angin berlapis: aerial petak/sungai -> push api -> pull-back lapisan
+    [[51.54, [9.5, 8.0, 15.5], r(51.54, 0, 3.2, 0), 38], [53.4, [7.0, 6.4, 11.5], r(53.4, 0, 2.6, 0), 40],
+     [54.6, r(54.6, 3.4, 2.4, 6.4), r(54.6, 0, 1.9, 0), 44], [55.6, r(55.6, 5.0, 3.2, 9.5), r(55.6, 0, 2.8, 0), 41],
+     [57.28, [9.0, 11.0, 17.0], r(57.28, 0, 3.0, 0), 37]],
+    // 14 panas-ketinggian-angin -> turun -> mendarat berbobot -> CU gag setir kosong
+    [[57.28, [-8.5, 8.5, 14.0], r(57.28, 0, 3.2, 0), 38], [59.4, r(59.4, -3.6, 2.6, 7.2), r(59.4, 0, 2.2, 0), 43],
+     [60.6, [6.4, 5.6, 12.5], r(60.6, 0, 3.0, 0), 39], [62.3, [5.0, 2.7, 9.2], r(62.3, 0, 2.2, 0), 41],
+     [63.2, [3.4, 1.9, 6.2], [0.7, 1.2, 0.4], 44], [64.2, [2.35, 1.45, 4.35], [1.15, 1.05, 0.9], 46],
+     [65.163, [2.18, 1.40, 4.05], [1.22, 1.02, 0.95], 46]],
+  ];
+  return lacak(t, K[take]);
+}
+
+function sceneAt(t: number, take: number): Shot {
+  const hook = take < 2, D = dunia(t, hook), B = D.B;
+  const crown = kainAxis(1, {mouth: D.mouth, inflate: D.inflate, upright: D.upright, dir: DIR});
+  const top: V3 = [D.mouth[0], D.mouth[1] + H_KAIN, D.mouth[2]];
+  const people = orang(t, hook, D);
+  const kruTangan: V3[] = hook ? [] : [[3.0 - 0.38, 0.92, -1.15], [-2.9 + 0.38, 0.92, 1.28]];
+  return {...kamera(take, t), people, angin: t > 53.8 && t < 61 ? -1 : 1,
+    node: <group>
+      <Kain mouth={D.mouth} inflate={D.inflate} upright={D.upright} dir={DIR} sway={D.sway} valve={D.valve} t={t} />
+      {D.upright > 0.35 && <TaliBeban b={B} mouth={D.mouth} />}
+      {!hook && t > 46.4 && t < 52.2 && <TaliKatup mouth={D.mouth} hand={taliHand(D)} sway={D.sway} />}
+      <Keranjang b={B} flame={D.flame} t={t} mouth={D.mouth} tilt={D.tilt} roda={D.roda} />
+      {D.flame > 0.05 && <Riak p={[D.mouth[0], D.mouth[1] + 0.15, D.mouth[2]]} k={D.flame * 0.8} t={t} />}
+      {D.valve > 0.03 && <Riak p={[top[0] + 0.18, top[1] + 0.12, top[2]]} k={D.valve} t={t} />}
+      {!hook && t < 20.5 && <Kipas p={kipasP(t)} ry={kipasRy(t)} spin={denyut(t, 8.3, 12.8, 0.25)} t={t} />}
+      {!hook && t >= 20.5 && <Kipas p={[5.1, 0, 1.9]} ry={1.2} spin={0} t={t} />}
+      {!hook && <Aliran t={t} mouth={D.mouth} />}
+      {!hook && t > 7.6 && t < 13.8 && <Rod a={crown} b={[-4.32, 0.95, -1.18]} r={0.024} c="#4a3a28" />}
+      <Neraca t={t} hook={hook} />
+      {!hook && t < 45 && <Tangga t={t} B={B} />}
+      {!hook && <TaliTahan D={D} t={t} hands={kruTangan} />}
+      {!hook && <LapisanAngin t={t} />}
+      {!hook && <Debu p={[0, 0, 0]} k={t > 42.1 && t < 43.6 ? cl((t - 42.1) / 1.1) : t > 62.5 && t < 64 ? cl((t - 62.5) / 1.1) : -1} />}
+    </group>};
 }
 
 const CamRig: React.FC<{s: Shot}> = ({s}) => {
@@ -860,27 +1099,25 @@ const CamRig: React.FC<{s: Shot}> = ({s}) => {
   c.position.set(...s.cam); c.fov = s.fov ?? 42; c.lookAt(...s.look); c.updateProjectionMatrix();
   return null;
 };
-const Scene: React.FC<{t: number; f: number}> = ({t, f}) => {
-  const s = shotAt(t);
+const Scene: React.FC<{t: number; f: number; take: number}> = ({t, f, take}) => {
+  const s = sceneAt(t, take);
   const cam = new THREE.Vector3(...s.cam);
   return <>
     <Sky />
-    <fog attach="fog" args={['#9db0cc', 30, 95]} />
+    <fog attach="fog" args={['#8fa8c8', 34, 105]} />
     <CamRig s={s} />
-    {/* satu matahari pagi: bayangan diagonal ke kamera, ambient langit biru (rasio uji 0,44) */}
     <hemisphereLight args={['#7fa8e0', '#cbb28a', 0.80]} />
-    <directionalLight position={[9, 12, -10]} intensity={3.4} color="#fff0d2" castShadow
-      shadow-mapSize={[2048, 2048]} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16}
-      shadow-camera-bottom={-16} shadow-camera-near={1} shadow-camera-far={55} shadow-bias={-0.0003} shadow-normalBias={0.02} />
-    <directionalLight position={[-7, 2.5, 11]} intensity={1.15} color="#dfe9f5" />
-    <Lapangan t={t} papan={s.papan ?? 0} angin={s.angin ?? 1} />
+    <directionalLight position={[9, 12, -10]} intensity={3.35} color="#fff0d2" castShadow
+      shadow-mapSize={[2048, 2048]} shadow-camera-left={-18} shadow-camera-right={18} shadow-camera-top={18}
+      shadow-camera-bottom={-18} shadow-camera-near={1} shadow-camera-far={60} shadow-bias={-0.0003} shadow-normalBias={0.02} />
+    <directionalLight position={[-7, 2.5, 11]} intensity={0.88} color="#dfe9f5" />
+    <Lapangan t={t} angin={s.angin ?? 1} />
     {s.node}
     {s.people.map((p, i) => <Character key={i} c={p} f={f} cam={cam} />)}
   </>;
 };
 
-// dissolve/morph 0,4 dtk hanya di batas yang ditandai nomor 4; sisanya hard cut
-const DISSOLVE = [3, 8, 14, 17, 19].map((s) => SHOTS[s - 1][0]);
+// 13 dissolve 4 frame; take lama dan baru sama-sama dievaluasi pada t berjalan
 export const Video: React.FC = () => {
   const f = useCurrentFrame(), {width, height} = useVideoConfig();
   const [ready, setReady] = useState(false);
@@ -888,21 +1125,22 @@ export const Video: React.FC = () => {
   useEffect(() => { document.fonts.load('400 80px "Archivo Black"').then(() => document.fonts.ready).then(() => { setReady(true); continueRender(h); }); }, [h]);
   if (!ready) return null;
   const t = f / 30;
-  const bound = DISSOLVE.find((bb) => t >= bb && t < bb + 0.4);
+  let take = TAKES.findIndex((a, i) => i < 14 && t >= a && t < TAKES[i + 1]);
+  if (take < 0) take = 13;
+  const batas = TAKES[take], dis = take > 0 && t < batas + 4 / 30;
   const cap = CAPS.find(([, a, bb]) => t >= a && t <= bb + 0.10);
   const k = width / 1080;
-  const canvas = (tt: number, ff: number) => (
+  const canvas = (tk: number) => (
     <ThreeCanvas width={width} height={height} shadows="soft"
       gl={{antialias: true, toneMapping: THREE.NoToneMapping}} camera={{fov: 42, near: 0.05, far: 400}}>
-      <Scene t={tt} f={ff} />
+      <Scene t={t} f={f} take={tk} />
     </ThreeCanvas>);
-  return <AbsoluteFill style={{backgroundColor: '#4873c2'}}>
+  return <AbsoluteFill style={{backgroundColor: '#2c5ca8'}}>
     <Audio src={staticFile('audio.wav')} />
-    {bound !== undefined && <div style={{position: 'absolute', inset: 0}}>{canvas(bound - 0.02, Math.round((bound - 0.02) * 30))}</div>}
-    <div style={{position: 'absolute', inset: 0, opacity: bound !== undefined ? cl((t - bound) / 0.4) : 1}}>{canvas(t, f)}</div>
-    {/* grade pagi: pusat lebih terang, sudut turun */}
+    {dis && <div style={{position: 'absolute', inset: 0}}>{canvas(take - 1)}</div>}
+    <div style={{position: 'absolute', inset: 0, opacity: dis ? cl((t - batas) / (4 / 30)) : 1}}>{canvas(take)}</div>
     <div style={{position: 'absolute', inset: 0, pointerEvents: 'none',
-      background: 'radial-gradient(ellipse 78% 66% at 50% 42%, rgba(255,240,210,0.07) 0%, rgba(0,0,0,0) 55%, rgba(24,22,58,0.26) 100%)'}} />
+      background: 'radial-gradient(ellipse 80% 68% at 50% 42%, rgba(255,240,210,0.05) 0%, rgba(0,0,0,0) 58%, rgba(20,20,54,0.20) 100%)'}} />
     {cap && <div style={{position: 'absolute', left: 0, right: 0, top: height * 0.708, transform: 'translateY(-50%)', textAlign: 'center',
       fontFamily: '"Archivo Black", Impact, sans-serif', fontSize: Math.min(70, 1020 / (cap[0].length * 0.66)) * k, whiteSpace: 'nowrap', lineHeight: 1.1, color: '#fff', letterSpacing: 0.5 * k,
       WebkitTextStroke: `${11 * k}px #000`, paintOrder: 'stroke fill', textShadow: `0 ${4 * k}px 0 rgba(0,0,0,.5)`, padding: `0 ${46 * k}px`}}>
